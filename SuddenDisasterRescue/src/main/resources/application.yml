@@ -1,0 +1,46 @@
+spring:
+  application:
+    name: sudden-disaster-rescue
+  datasource:
+    url: jdbc:mysql://localhost:3306/SuddenDisasterRescue?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+
+mybatis:
+  mapper-locations: classpath*:mapper/*.xml
+  type-handlers-package: com.niit.qgj.typehandler
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+server:
+  port: 8080
+
+wechat:
+  mp:
+    app-id: ${WECHAT_MP_APPID:your-appid}
+    secret: ${WECHAT_MP_SECRET:your-secret}
+
+registration:
+  volunteer-code: ${VOLUNTEER_CODE:VOL-2025}
+  team-member-code: ${TEAM_CODE:TEAM-2025}
+
+sa-token:
+  token-name: satoken
+  is-read-cookie: false
+  token-style: uuid
+
+logging:
+  level:
+    root: INFO
+    org.mybatis: TRACE
+    org.apache.ibatis: TRACE
+    com.niit.qgj.mapper: TRACE
