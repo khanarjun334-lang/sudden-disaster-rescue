@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.niit.qgj.mapper.TaskMapper">
+
+    <resultMap id="TaskMap" type="com.niit.qgj.entity.Task">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="type" property="type"/>
+        <result column="priority" property="priority"/>
+        <result column="description" property="description"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <association property="event" javaType="com.niit.qgj.entity.DisasterEvent" column="event_id" select="com.niit.qgj.mapper.DisasterEventMapper.selectById"/>
+        <association property="createdByUser" javaType="com.niit.qgj.entity.User" column="created_by_user_id" select="com.niit.qgj.mapper.UserMapper.selectById"/>
+    </resultMap>
+
+    <sql id="baseColumns">
+        id, event_id, title, type, priority, description, status, created_by_user_id, created_at, updated_at
+    </sql>
+
+    <select id="selectAll" resultMap="TaskMap">
+        SELECT <include refid="baseColumns"/> FROM `task`
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectById" parameterType="long" resultMap="TaskMap">
+        SELECT <include refid="baseColumns"/> FROM `task` WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.niit.qgj.entity.Task" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `task`
+        (event_id, title, type, priority, description, status, created_by_user_id)
+        VALUES
+        (#{event.id}, #{title}, #{type}, #{priority}, #{description}, #{status}, #{createdByUser.id})
+    </insert>
+
+    <update id="update" parameterType="com.niit.qgj.entity.Task">
+        UPDATE `task`
+        SET
+          event_id = #{event.id},
+          title = #{title},
+          type = #{type},
+          priority = #{priority},
+          description = #{description},
+          status = #{status},
+          created_by_user_id = #{createdByUser.id}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM `task` WHERE id = #{id}
+    </delete>
+
+    <select id="selectPage" resultMap="TaskMap">
+        SELECT <include refid="baseColumns"/> FROM `task`
+        ORDER BY id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(1) FROM `task`
+    </select>
+
+</mapper>

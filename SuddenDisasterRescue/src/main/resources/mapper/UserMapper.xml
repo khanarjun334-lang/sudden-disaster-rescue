@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.niit.qgj.mapper.UserMapper">
+
+    <resultMap id="UserMap" type="com.niit.qgj.entity.User">
+        <id column="id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="nickname" property="nickname"/>
+        <result column="phone" property="phone"/>
+        <result column="email" property="email"/>
+        <result column="password_hash" property="passwordHash"/>
+        <result column="user_type" property="userType"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <sql id="baseColumns">
+        id, username, nickname, phone, email, password_hash, user_type, status, created_at, updated_at
+    </sql>
+
+    <select id="selectAll" resultMap="UserMap">
+        SELECT <include refid="baseColumns"/> FROM `user`
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectById" parameterType="long" resultMap="UserMap">
+        SELECT <include refid="baseColumns"/> FROM `user` WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.niit.qgj.entity.User" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `user`
+        (username, nickname, phone, email, password_hash, user_type, status)
+        VALUES
+        (#{username}, #{nickname}, #{phone}, #{email}, #{passwordHash}, #{userType}, #{status})
+    </insert>
+
+    <update id="update" parameterType="com.niit.qgj.entity.User">
+        UPDATE `user`
+        SET
+          username = #{username},
+          nickname = #{nickname},
+          phone = #{phone},
+          email = #{email},
+          password_hash = #{passwordHash},
+          user_type = #{userType},
+          status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM `user` WHERE id = #{id}
+    </delete>
+
+    <select id="selectPage" resultMap="UserMap">
+        SELECT <include refid="baseColumns"/> FROM `user`
+        ORDER BY id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(1) FROM `user`
+    </select>
+
+</mapper>
