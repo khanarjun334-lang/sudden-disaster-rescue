@@ -1,0 +1,41 @@
+/* 全局管理员表单与过滤区样式，统一与 Users.vue 保持一致 */
+
+/* 过滤区布局 */
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.filters .el-form-item { margin-right: 0; }
+.filters .el-input, .filters .el-select { width: 240px; min-width: 200px; flex: 0 0 auto; }
+.filters .el-date-editor { width: 360px; min-width: 320px; flex: 0 0 auto; }
+
+/* 常用间距工具类 */
+.mb16{ margin-bottom:16px; }
+.mt16{ margin-top:16px; }
+.mt12{ margin-top:12px; }
+.mb8{ margin-bottom:8px; }
+
+/* Element Plus 输入控件统一圆角与边框/聚焦态 */
+:root{
+  --el-border-radius-base: 6px;
+  --el-border-radius-small: 6px;
+  --el-border-radius-round: 18px;
+}
+
+.el-input__wrapper,
+.el-select__wrapper,
+.el-date-editor{ border-radius: var(--el-border-radius-base) !important; }
+
+/* 聚焦态高亮与禁用态微弱对比 */
+.el-input__wrapper.is-focus,
+.el-select__wrapper.is-focus,
+.el-date-editor.is-active{ box-shadow: 0 0 0 1px #409eff inset !important; }
+.is-disabled .el-input__wrapper,
+.is-disabled .el-select__wrapper{ opacity: 0.7; }
+
+/* 表单错误提示统一样式 */
+.el-form-item.is-error .el-input__wrapper,
+.el-form-item.is-error .el-select__wrapper,
+.el-form-item.is-error .el-date-editor{ box-shadow: 0 0 0 1px #f56c6c inset !important; }
+.el-form-item__error{ font-size: 12px; }
+
+/* 按钮组排列：左侧主要操作，右侧辅助操作 */
+.action-bar{ display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.action-bar.right{ justify-content: flex-end; }
