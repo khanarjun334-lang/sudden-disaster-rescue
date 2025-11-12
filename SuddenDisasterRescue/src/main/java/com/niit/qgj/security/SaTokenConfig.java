@@ -6,6 +6,7 @@ import cn.dev33.satoken.router.SaRouter;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.dev33.satoken.exception.NotLoginException;
 import com.niit.qgj.common.Result;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -45,7 +46,11 @@ public class SaTokenConfig {
                     } else {
                         msg = e.getMessage();
                     }
-                    return Result.fail(401, msg);
+                    try {
+                        return new ObjectMapper().writeValueAsString(Result.fail(401, msg));
+                    } catch (Exception ex) {
+                        return "{\"success\":false,\"code\":401,\"message\":\"" + msg + "\"}";
+                    }
                 });
     }
 }

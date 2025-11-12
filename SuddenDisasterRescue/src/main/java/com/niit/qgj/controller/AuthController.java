@@ -197,13 +197,13 @@ public class AuthController {
     public Result<User> passwordRegister(@RequestBody @Valid PasswordRegisterRequest req) {
         Locale locale = LocaleContextHolder.getLocale();
         if (userDao.findByUsername(req.getUsername()).isPresent()) {
-            return Result.fail(409, msg(locale, "auth.username_exists"));
+            return Result.fail(409, msg(locale, "用户名已存在"));
         }
         if (StringUtils.hasText(req.getPhone()) && userDao.findByPhone(req.getPhone()).isPresent()) {
-            return Result.fail(409, msg(locale, "auth.phone_exists"));
+            return Result.fail(409, msg(locale, "改手机号已绑定别的账户"));
         }
         if (StringUtils.hasText(req.getEmail()) && userDao.findByEmail(req.getEmail()).isPresent()) {
-            return Result.fail(409, msg(locale, "auth.email_exists"));
+            return Result.fail(409, msg(locale, "该邮箱已绑定别的账号"));
         }
         User u = User.builder()
                 .username(req.getUsername())
@@ -223,14 +223,14 @@ public class AuthController {
         Locale locale = LocaleContextHolder.getLocale();
         Optional<User> ou = userDao.findByLogin(req.getLogin());
         if (!ou.isPresent()) {
-            return Result.fail(404, msg(locale, "auth.user_not_found"));
+            return Result.fail(404, msg(locale, "用户名不存在"));
         }
         User u = ou.get();
         if (!passwordEncoder.matches(req.getPassword(), u.getPasswordHash())) {
-            return Result.fail(401, msg(locale, "auth.password_incorrect"));
+            return Result.fail(401, msg(locale, "密码错误"));
         }
         if (u.getStatus() == UserStatus.DISABLED) {
-            return Result.fail(403, msg(locale, "auth.user_disabled"));
+            return Result.fail(403, msg(locale, "账号被禁用、请联系管理员申诉"));
         }
         StpUtil.login(u.getId());
         SaTokenInfo tokenInfo = StpUtil.getTokenInfo();
@@ -266,10 +266,10 @@ public class AuthController {
                                     @Value("${registration.admin-create-key}") String adminKey) {
         Locale locale = LocaleContextHolder.getLocale();
         if (!adminKey.equals(req.getKey())) {
-            return Result.fail(403, msg(locale, "auth.admin_key_invalid"));
+            return Result.fail(403, msg(locale, "密钥错误"));
         }
         if (userDao.findByUsername(req.getUsername()).isPresent()) {
-            return Result.fail(409, msg(locale, "auth.username_exists"));
+            return Result.fail(409, msg(locale, "该用户已存在"));
         }
         User u = User.builder()
                 .username(req.getUsername())
@@ -291,10 +291,10 @@ public class AuthController {
                                                            @Value("${registration.admin-create-key}") String adminKey) {
         Locale locale = LocaleContextHolder.getLocale();
         if (!adminKey.equals(req.getKey())) {
-            return Result.fail(403, msg(locale, "auth.admin_key_invalid"));
+            return Result.fail(403, msg(locale, "密钥错误"));
         }
         if (userDao.findByUsername(req.getUsername()).isPresent()) {
-            return Result.fail(409, msg(locale, "auth.username_exists"));
+            return Result.fail(409, msg(locale, "该用户名已存在"));
         }
         User u = User.builder()
                 .username(req.getUsername())
@@ -325,11 +325,11 @@ public class AuthController {
                                       @Value("${registration.volunteer-code}") String volunteerCode) {
         Locale locale = LocaleContextHolder.getLocale();
         if (!volunteerCode.equals(req.getCode())) {
-            return Result.fail(403, msg(locale, "auth.volunteer_code_invalid"));
+            return Result.fail(403, msg(locale, "密钥错误"));
         }
         Long uid = StpUtil.getLoginIdAsLong();
         Optional<User> ou = userDao.findById(uid);
-        if (!ou.isPresent()) return Result.fail(404, msg(locale, "auth.user_not_found"));
+        if (!ou.isPresent()) return Result.fail(404, msg(locale, "用户名不存在"));
         User u = ou.get();
         u.setUserType(UserType.VOLUNTEER);
         userDao.update(u);
@@ -342,11 +342,11 @@ public class AuthController {
                                        @Value("${registration.team-member-code}") String teamCode) {
         Locale locale = LocaleContextHolder.getLocale();
         if (!teamCode.equals(req.getCode())) {
-            return Result.fail(403, msg(locale, "auth.team_code_invalid"));
+            return Result.fail(403, msg(locale, "密钥错误"));
         }
         Long uid = StpUtil.getLoginIdAsLong();
         Optional<User> ou = userDao.findById(uid);
-        if (!ou.isPresent()) return Result.fail(404, msg(locale, "auth.user_not_found"));
+        if (!ou.isPresent()) return Result.fail(404, msg(locale, "用户不存在"));
         User u = ou.get();
         u.setUserType(UserType.TEAM_MEMBER);
         userDao.update(u);
