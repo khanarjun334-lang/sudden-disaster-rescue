@@ -8,6 +8,7 @@ import java.util.List;
 public interface OauthAccountMapper {
     List<OauthAccount> selectAll();
     OauthAccount selectById(@Param("id") Long id);
+    OauthAccount selectByProviderAndOpenId(@Param("provider") String provider, @Param("openId") String openId);
     int insert(OauthAccount entity);
     int update(OauthAccount entity);
     int deleteById(@Param("id") Long id);

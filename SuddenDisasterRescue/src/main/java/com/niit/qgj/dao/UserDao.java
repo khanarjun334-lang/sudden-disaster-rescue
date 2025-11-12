@@ -18,6 +18,14 @@ public class UserDao {
 
     public Optional<User> findById(Long id) { return Optional.ofNullable(mapper.selectById(id)); }
 
+    public Optional<User> findByUsername(String username) { return Optional.ofNullable(mapper.selectByUsername(username)); }
+
+    public Optional<User> findByPhone(String phone) { return Optional.ofNullable(mapper.selectByPhone(phone)); }
+
+    public Optional<User> findByEmail(String email) { return Optional.ofNullable(mapper.selectByEmail(email)); }
+
+    public Optional<User> findByLogin(String login) { return Optional.ofNullable(mapper.selectByLogin(login)); }
+
     public int insert(User user) { return mapper.insert(user); }
 
     public int update(User user) { return mapper.update(user); }

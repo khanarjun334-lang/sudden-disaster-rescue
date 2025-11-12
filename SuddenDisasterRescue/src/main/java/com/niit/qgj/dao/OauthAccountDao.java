@@ -18,6 +18,10 @@ public class OauthAccountDao {
 
     public Optional<OauthAccount> findById(Long id) { return Optional.ofNullable(mapper.selectById(id)); }
 
+    public Optional<OauthAccount> findByProviderAndOpenId(String provider, String openId) {
+        return Optional.ofNullable(mapper.selectByProviderAndOpenId(provider, openId));
+    }
+
     public int insert(OauthAccount entity) { return mapper.insert(entity); }
 
     public int update(OauthAccount entity) { return mapper.update(entity); }
