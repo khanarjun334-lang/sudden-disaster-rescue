@@ -17,7 +17,7 @@ public class SaTokenConfig {
 
     /**
      * 全局 Sa-Token 过滤器配置：
-     * - 放行 /auth/** 登录与注册接口
+     * - 放行 /api/auth/** 登录与注册接口（控制器基路径为 /api/auth）
      * - 统一未登录/权限不足响应格式
      * - 开启 token 自动续期已在 application.yml 配置
      */
@@ -27,11 +27,11 @@ public class SaTokenConfig {
                 // 过滤全部请求
                 .addInclude("/**")
                 // 放行登录注册与 OpenAPI 文档
-                .addExclude("/auth/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/doc.html")
+                .addExclude("/api/auth/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/doc.html")
                 // 鉴权：除放行路径外，要求已登录
                 .setAuth(obj -> {
                     SaRouter.match("/**")
-                            .notMatch("/auth/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/doc.html")
+                            .notMatch("/api/auth/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/doc.html")
                             .check(r -> StpUtil.checkLogin());
                 })
                 // 统一异常响应，提示需要先登录
