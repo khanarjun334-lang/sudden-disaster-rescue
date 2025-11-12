@@ -284,6 +284,40 @@ public class AuthController {
         return Result.ok(u);
     }
 
+    // ===================== 管理员创建并登录 =====================
+    @PostMapping("/admin/register-login")
+    @Operation(summary = "管理员注册并登录（单接口原子化）")
+    public Result<Map<String, Object>> createAdminAndLogin(@RequestBody @Valid AdminCreateRequest req,
+                                                           @Value("${registration.admin-create-key}") String adminKey) {
+        Locale locale = LocaleContextHolder.getLocale();
+        if (!adminKey.equals(req.getKey())) {
+            return Result.fail(403, msg(locale, "auth.admin_key_invalid"));
+        }
+        if (userDao.findByUsername(req.getUsername()).isPresent()) {
+            return Result.fail(409, msg(locale, "auth.username_exists"));
+        }
+        User u = User.builder()
+                .username(req.getUsername())
+                .nickname(StringUtils.hasText(req.getNickname()) ? req.getNickname() : req.getUsername())
+                .phone(req.getPhone())
+                .email(req.getEmail())
+                .passwordHash(passwordEncoder.encode(req.getPassword()))
+                .userType(UserType.ADMIN)
+                .status(UserStatus.ACTIVE)
+                .build();
+        userDao.insert(u);
+
+        // 直接登录并返回 token 信息
+        StpUtil.login(u.getId());
+        SaTokenInfo tokenInfo = StpUtil.getTokenInfo();
+        Map<String, Object> token = new LinkedHashMap<>();
+        token.put("tokenName", tokenInfo.getTokenName());
+        token.put("tokenValue", tokenInfo.getTokenValue());
+        token.put("userId", u.getId());
+        token.put("role", u.getUserType().name().toLowerCase());
+        return Result.ok(token);
+    }
+
     // ===================== 角色绑定（志愿者/队伍） =====================
     @SaCheckLogin
     @PostMapping("/roles/bind-volunteer")
