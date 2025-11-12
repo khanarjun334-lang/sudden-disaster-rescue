@@ -234,12 +234,12 @@ public class AuthController {
         }
         StpUtil.login(u.getId());
         SaTokenInfo tokenInfo = StpUtil.getTokenInfo();
-        Map<String, Object> payload3 = new LinkedHashMap<>();
-        payload3.put("tokenName", tokenInfo.getTokenName());
-        payload3.put("tokenValue", tokenInfo.getTokenValue());
-        payload3.put("userId", u.getId());
-        payload3.put("role", u.getUserType().name().toLowerCase());
-        return Result.ok(payload3);
+        Map<String, Object> token = new LinkedHashMap<>();
+        token.put("tokenName", tokenInfo.getTokenName());
+        token.put("tokenValue", tokenInfo.getTokenValue());
+        token.put("userId", u.getId());
+        token.put("role", u.getUserType().name().toLowerCase());
+        return Result.ok(token);
     }
 
     // ===================== 退出登录 =====================
