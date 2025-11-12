@@ -39,7 +39,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/auth")
+@RequestMapping("/api/auth")
 @Validated
 @Tag(name = "注册登录集合", description = "用户注册、登录、绑定角色等操作【多渠道】")
 public class AuthController {
