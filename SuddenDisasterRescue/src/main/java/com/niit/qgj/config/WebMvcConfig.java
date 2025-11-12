@@ -20,7 +20,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registry) {
         if (requestLoggingEnabled) {
             registry.addInterceptor(requestLoggingInterceptor)
-                    .addPathPatterns("/auth/**")
+                    .addPathPatterns("/api/auth/**")
                     .excludePathPatterns("/v3/api-docs/**", "/swagger-ui/**");
         }
     }
