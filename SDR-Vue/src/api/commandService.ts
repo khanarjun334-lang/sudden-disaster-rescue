@@ -4,19 +4,68 @@ import type { PagedResult } from '../types/user'
 
 const base = '/commands'
 
+function fromServer(c: any): Command {
+  return {
+    id: c.id,
+    task_id: c.task?.id ?? 0,
+    target_user_id: c.targetUser?.id ?? null,
+    target_team_id: c.targetTeam?.id ?? null,
+    content: c.content,
+    status: c.status,
+    issued_by_user_id: c.issuedByUser?.id ?? 0,
+    issued_at: c.issuedAt,
+    acknowledged_at: c.acknowledgedAt ?? null,
+    completed_at: c.completedAt ?? null
+  }
+}
+
 export async function listCommands(params: CommandQueryParams){
-  const { data } = await http.get<PagedResult<Command>>(base, { params })
-  return data
+  const resp = await http.get(`${base}/getAll`)
+  const result = resp.data as any
+  const payload = result?.data ?? result
+  const list = (payload ?? []) as any[]
+  const items = list.map(fromServer)
+  const total = items.length
+  return { items, total } as PagedResult<Command>
 }
 export async function createCommand(payload: Partial<Command>){
-  const { data } = await http.post(base, payload)
-  return data
+  const body = {
+    id: payload.id,
+    task: payload.task_id ? { id: payload.task_id } : undefined,
+    targetUser: payload.target_user_id ? { id: payload.target_user_id } : undefined,
+    targetTeam: payload.target_team_id ? { id: payload.target_team_id } : undefined,
+    content: payload.content,
+    status: payload.status,
+    issuedByUser: payload.issued_by_user_id ? { id: payload.issued_by_user_id } : undefined,
+    issuedAt: payload.issued_at,
+    acknowledgedAt: payload.acknowledged_at,
+    completedAt: payload.completed_at
+  }
+  const resp = await http.post(`${base}/create`, body)
+  const result = resp.data as any
+  const data = result?.data ?? result
+  return fromServer(data)
 }
 export async function updateCommand(id: number, payload: Partial<Command>){
-  const { data } = await http.put(`${base}/${id}`, payload)
-  return data
+  const body = {
+    id,
+    task: payload.task_id ? { id: payload.task_id } : undefined,
+    targetUser: payload.target_user_id ? { id: payload.target_user_id } : undefined,
+    targetTeam: payload.target_team_id ? { id: payload.target_team_id } : undefined,
+    content: payload.content,
+    status: payload.status,
+    issuedByUser: payload.issued_by_user_id ? { id: payload.issued_by_user_id } : undefined,
+    issuedAt: payload.issued_at,
+    acknowledgedAt: payload.acknowledged_at,
+    completedAt: payload.completed_at
+  }
+  const resp = await http.put(`${base}/update/${id}`, body)
+  const result = resp.data as any
+  const data = result?.data ?? result
+  return fromServer(data)
 }
 export async function deleteCommand(id: number){
-  const { data } = await http.delete(`${base}/${id}`)
-  return data
+  const resp = await http.delete(`${base}/delete/${id}`)
+  const result = resp.data as any
+  return result?.data ?? result
 }

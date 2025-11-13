@@ -46,8 +46,8 @@ const rowKey = computed(() => props.rowKey ?? 'id')
 const query = reactive({
   page: 1,
   pageSize: 10,
-  sortBy: props.columns[0]?.key ?? rowKey.value,
-  sortOrder: 'desc' as 'asc' | 'desc',
+  sortBy: props.columns[1]?.key ?? rowKey.value,
+  sortOrder: 'asc' as 'asc' | 'desc',
   keyword: '',
   status: '' as string | undefined,
   createdFrom: '' as string | undefined,
@@ -57,6 +57,17 @@ const dateRange = ref<[string, string] | null>(null)
 const loading = ref(false)
 const tableData = ref<any[]>([])
 const total = ref(0)
+const mediaVisible = ref(false)
+const mediaList = ref<string[]>([])
+const selectedRows = ref<any[]>([])
+const bulkMenuVisible = ref(false)
+const bulkStatusVisible = ref(false)
+const bulkStatusValue = ref<string>('')
+const statusOptions = computed(() => {
+  const fs = props.formSchema.find(f=>f.key==='status' && f.type==='enum')
+  const opt = fs?.enum || props.filters?.find(f=>f.key==='status')?.enum || []
+  return opt as string[]
+})
 
 async function fetchList() {
   loading.value = true
@@ -67,8 +78,26 @@ async function fetchList() {
       params.createdTo = dateRange.value[1]
     }
     const { items, total: t } = await props.service.list(params)
-    tableData.value = items
     total.value = t
+    const orderMult = query.sortOrder === 'asc' ? 1 : -1
+    const key = query.sortBy
+    const toNumOrStr = (v: any) => {
+      if (typeof v === 'number') return v
+      const ts = Date.parse(String(v))
+      return isNaN(ts) ? String(v ?? '') : ts
+    }
+    const sorted = [...items].sort((a: any, b: any) => {
+      const va = toNumOrStr(a?.[key])
+      const vb = toNumOrStr(b?.[key])
+      if (va === vb) return 0
+      return (va > vb ? 1 : -1) * orderMult
+    })
+    const start = (query.page - 1) * query.pageSize
+    if (sorted.length > query.pageSize && t <= sorted.length) {
+      tableData.value = sorted.slice(start, start + query.pageSize)
+    } else {
+      tableData.value = sorted
+    }
   } catch (e: any) {
     ElMessage.error(e?.message ?? '加载列表失败')
   } finally {
@@ -92,6 +121,50 @@ function onReset() {
 
 function onSizeChange(size: number){ query.pageSize = size }
 function onPageChange(page: number){ query.page = page }
+
+function onSortChange(e: any){
+  const order = e?.order === 'ascending' ? 'asc' : (e?.order === 'descending' ? 'desc' : query.sortOrder)
+  const prop = e?.prop || query.sortBy
+  query.sortBy = prop
+  query.sortOrder = order as any
+  query.page = 1
+  fetchList()
+}
+
+function openMedia(row: any){
+  const pick = (x: any) => {
+    if (!x) return []
+    if (Array.isArray(x)) return x
+    try { const j = JSON.parse(String(x)); return Array.isArray(j)?j:Object.values(j||{}) } catch {}
+    return String(x).split(/[\s,\n]+/).filter(Boolean)
+  }
+  const urls = [
+    ...pick((row as any).media_urls),
+    ...pick((row as any).media_merged_urls)
+  ]
+  mediaList.value = urls
+  mediaVisible.value = true
+}
+
+function onSelectionChange(rows: any[]){ selectedRows.value = rows }
+function openBulkMenu(){ bulkMenuVisible.value = true }
+async function doBulkDelete(){
+  if (!selectedRows.value.length) { ElMessage.warning('请先选择数据'); return }
+  ElMessage.info('批量删除占位，待后端接口联调')
+  bulkMenuVisible.value = false
+}
+function openBulkUpdateStatus(){
+  if (!selectedRows.value.length) { ElMessage.warning('请先选择数据'); return }
+  if (!statusOptions.value.length) { ElMessage.warning('当前页面不支持批量更新状态'); return }
+  bulkStatusValue.value = statusOptions.value[0] || ''
+  bulkStatusVisible.value = true
+  bulkMenuVisible.value = false
+}
+async function applyBulkStatus(){
+  if (!bulkStatusValue.value) { ElMessage.warning('请选择状态'); return }
+  ElMessage.info('批量更新状态占位，待后端接口联调')
+  bulkStatusVisible.value = false
+}
 
 // 表单弹窗
 const formVisible = ref(false)
@@ -222,20 +295,31 @@ fetchList()
         <el-button type="primary" @click="onSearch">搜索</el-button>
         <el-button @click="onReset">重置</el-button>
         <div style="flex:1"></div>
+        <el-dropdown :hide-on-click="true" trigger="click" v-model:visible="bulkMenuVisible">
+          <el-button type="primary" @click="openBulkMenu">批量操作</el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item @click="doBulkDelete">批量删除</el-dropdown-item>
+              <el-dropdown-item v-if="statusOptions.length" @click="openBulkUpdateStatus">批量更新状态</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
         <el-button v-if="enableExport" type="success" @click="exportCsv">导出CSV</el-button>
         <el-button v-if="enableImport" type="warning" @click="downloadTemplate">下载模板</el-button>
         <el-upload v-if="enableImport" :show-file-list="false" accept=".csv" :on-change="(f: any)=>{importFile=f.raw; importVisible=true}">
           <el-button type="warning">导入CSV</el-button>
         </el-upload>
-        <el-button type="primary" @click="openCreate">新建</el-button>
+        <el-button type="primary" @click="openCreate">新增</el-button>
       </div>
     </el-card>
 
     <el-card>
-      <el-table :data="tableData" v-loading="loading" @sort-change="fetchList" border>
-        <el-table-column v-for="col in columns" :key="col.key" :prop="col.key" :label="col.label || col.key" :width="col.width" sortable="custom" />
+      <el-table ref="tableRef" :data="tableData" v-loading="loading" @sort-change="onSortChange" @selection-change="onSelectionChange" border :row-key="rowKey">
+        <el-table-column type="selection" width="56" align="center" />
+        <el-table-column v-for="col in columns.slice(1)" :key="col.key" :prop="col.key" :label="col.label || col.key" :width="col.width" sortable="custom" />
         <el-table-column label="操作" fixed="right" width="180">
           <template #default="{ row }">
+            <el-button v-if="row.media_urls || row.media_merged_urls" link type="success" @click="openMedia(row)">媒体</el-button>
             <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
             <el-button link type="danger" @click="removeRow(row)">删除</el-button>
           </template>
@@ -294,12 +378,50 @@ fetchList()
       </template>
     </el-dialog>
 
+    <el-dialog v-model="mediaVisible" title="媒体资源" width="720px">
+      <div style="display:flex;flex-wrap:wrap;gap:12px;min-height:120px;">
+        <template v-if="mediaList.length">
+          <template v-for="src in mediaList" :key="src">
+            <template v-if="/\.(png|jpg|jpeg|gif|webp|bmp)$/i.test(src)">
+              <img :src="src" style="width:160px;height:120px;object-fit:cover;border:1px solid #eee;border-radius:6px;" />
+            </template>
+            <template v-else-if="/\.(mp4|webm|ogg)$/i.test(src)">
+              <video :src="src" controls style="width:220px;height:140px;border:1px solid #eee;border-radius:6px;"></video>
+            </template>
+            <template v-else>
+              <a :href="src" target="_blank">{{ src }}</a>
+            </template>
+          </template>
+        </template>
+        <template v-else>
+          <el-empty description="暂无媒体" />
+        </template>
+      </div>
+      <template #footer>
+        <div class="action-bar right">
+          <el-button @click="mediaVisible=false">关闭</el-button>
+        </div>
+      </template>
+    </el-dialog>
+
     <el-dialog v-model="importVisible" title="导入CSV" width="520px">
       <p class="mb8">CSV首行需为字段名，顺序与数据库表一致。</p>
       <div class="action-bar">
         <el-button type="warning" @click="downloadTemplate">下载模板</el-button>
         <el-button type="primary" @click="doImport">开始导入</el-button>
       </div>
+    </el-dialog>
+
+    <el-dialog v-model="bulkStatusVisible" title="批量更新状态" width="420px">
+      <el-select v-model="bulkStatusValue" placeholder="请选择状态" style="width: 100%">
+        <el-option v-for="opt in statusOptions" :key="opt" :label="opt" :value="opt" />
+      </el-select>
+      <template #footer>
+        <div class="action-bar right">
+          <el-button @click="bulkStatusVisible=false">取消</el-button>
+          <el-button type="primary" @click="applyBulkStatus">确定</el-button>
+        </div>
+      </template>
     </el-dialog>
   </div>
 </template>

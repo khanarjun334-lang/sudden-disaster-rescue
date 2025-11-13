@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import AdminCrudPage from '../../components/AdminCrudPage.vue'
-import CryptoJS from 'crypto-js'
 import { listUsers, createUser, updateUser, deleteUser } from '../../api/userService'
 import type { User, UserStatus } from '../../types/user'
 
@@ -12,7 +11,7 @@ const columns = [
   { key: 'nickname', label: 'nickname' },
   { key: 'phone', label: 'phone' },
   { key: 'email', label: 'email' },
-  { key: 'password_hash', label: 'password_hash' },
+  { key: 'avatar', label: 'avatar' },
   { key: 'user_type', label: 'user_type' },
   { key: 'status', label: 'status' },
   { key: 'created_at', label: 'created_at' },
@@ -24,7 +23,7 @@ const formSchema = [
   { key: 'nickname', label: '昵称', type: 'string' },
   { key: 'phone', label: '手机号', type: 'string' },
   { key: 'email', label: '邮箱', type: 'string' },
-  { key: 'raw_password', label: '密码(明文)', type: 'password' },
+  { key: 'avatar', label: '头像地址', type: 'string' },
   { key: 'user_type', label: '用户类型', type: 'string', disabled: true },
   { key: 'status', label: '状态', type: 'enum', enum: statuses },
 ]
@@ -38,12 +37,6 @@ const service = {
 
 function transformPayload(payload: Record<string, any>, mode: 'create' | 'edit'){
   const out: Record<string, any> = { ...payload }
-  if (payload.raw_password) {
-    out.password_hash = CryptoJS.SHA256(String(payload.raw_password)).toString()
-  } else if (mode === 'create') {
-    throw new Error('创建用户需要提供密码')
-  }
-  delete out.raw_password
   out.user_type = 'admin'
   return out
 }

@@ -4,19 +4,76 @@ import type { PagedResult } from '../types/user'
 
 const base = '/events'
 
+function fromServer(e: any): DisasterEvent {
+  return {
+    id: e.id,
+    title: e.title,
+    ai_level: e.aiLevel,
+    center_latitude: e.centerLatitude,
+    center_longitude: e.centerLongitude,
+    alert_radius_m: e.alertRadiusM,
+    intensity: e.intensity,
+    media_merged_urls: e.mediaMergedUrls ?? null,
+    verified_by_user_id: e.verifiedByUser?.id ?? null,
+    verified_at: e.verifiedAt ?? null,
+    verify_source: e.verifySource ?? null,
+    status: e.status,
+    created_at: e.createdAt,
+    updated_at: e.updatedAt
+  }
+}
+
 export async function listEvents(params: DisasterEventQueryParams){
-  const { data } = await http.get<PagedResult<DisasterEvent>>(base, { params })
-  return data
+  const resp = await http.get(`${base}/getAll`)
+  const result = resp.data as any
+  const payload = result?.data ?? result
+  const list = (payload ?? []) as any[]
+  const items = list.map(fromServer)
+  const total = items.length
+  return { items, total } as PagedResult<DisasterEvent>
 }
 export async function createEvent(payload: Partial<DisasterEvent>){
-  const { data } = await http.post(base, payload)
-  return data
+  const body = {
+    id: payload.id,
+    title: payload.title,
+    aiLevel: payload.ai_level,
+    centerLatitude: payload.center_latitude,
+    centerLongitude: payload.center_longitude,
+    alertRadiusM: payload.alert_radius_m,
+    intensity: payload.intensity,
+    mediaMergedUrls: payload.media_merged_urls,
+    verifiedByUser: payload.verified_by_user_id ? { id: payload.verified_by_user_id } : undefined,
+    verifiedAt: payload.verified_at,
+    verifySource: payload.verify_source,
+    status: payload.status
+  }
+  const resp = await http.post(`${base}/create`, body)
+  const result = resp.data as any
+  const data = result?.data ?? result
+  return fromServer(data)
 }
 export async function updateEvent(id: number, payload: Partial<DisasterEvent>){
-  const { data } = await http.put(`${base}/${id}`, payload)
-  return data
+  const body = {
+    id,
+    title: payload.title,
+    aiLevel: payload.ai_level,
+    centerLatitude: payload.center_latitude,
+    centerLongitude: payload.center_longitude,
+    alertRadiusM: payload.alert_radius_m,
+    intensity: payload.intensity,
+    mediaMergedUrls: payload.media_merged_urls,
+    verifiedByUser: payload.verified_by_user_id ? { id: payload.verified_by_user_id } : undefined,
+    verifiedAt: payload.verified_at,
+    verifySource: payload.verify_source,
+    status: payload.status
+  }
+  const resp = await http.put(`${base}/update/${id}`, body)
+  const result = resp.data as any
+  const data = result?.data ?? result
+  return fromServer(data)
 }
 export async function deleteEvent(id: number){
-  const { data } = await http.delete(`${base}/${id}`)
-  return data
+  const resp = await http.delete(`${base}/delete/${id}`)
+  const result = resp.data as any
+  return result?.data ?? result
 }

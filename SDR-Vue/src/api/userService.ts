@@ -2,23 +2,89 @@ import http from './http'
 import type { User, UserQueryParams, PagedResult } from '../types/user'
 
 export async function listUsers(params: UserQueryParams) {
-  const resp = await http.get<PagedResult<User>>('/users', { params })
-  return resp.data
+  const resp = await http.get('/users/page', { params: { page: Math.max(0, (params.page ?? 1) - 1), size: params.pageSize } })
+  const result = resp.data as any
+  const payload = result?.data ?? result
+  const list = (payload?.list ?? []) as any[]
+  const items: User[] = list.map((u) => ({
+    id: u.id,
+    username: u.username,
+    nickname: u.nickname ?? null,
+    phone: u.phone ?? null,
+    email: u.email ?? null,
+    avatar: u.avatarUrl ?? null,
+    user_type: (u.userType as any) ?? 'admin',
+    status: u.status,
+    created_at: u.createdAt,
+    updated_at: u.updatedAt
+  }))
+  const total = payload?.total ?? items.length
+  return { items, total }
 }
 
 export async function createUser(payload: Partial<User>) {
-  const resp = await http.post<User>('/users', payload)
-  return resp.data
+  const body = {
+    username: payload.username,
+    nickname: payload.nickname,
+    phone: payload.phone,
+    email: payload.email,
+    userType: payload.user_type,
+    status: payload.status,
+    avatarUrl: payload.avatar
+  }
+  const resp = await http.post('/users/create', body)
+  const result = resp.data as any
+  const data = result?.data ?? result
+  const u = data || {}
+  const mapped: User = {
+    id: u.id,
+    username: u.username,
+    nickname: u.nickname ?? null,
+    phone: u.phone ?? null,
+    email: u.email ?? null,
+    avatar: u.avatarUrl ?? null,
+    user_type: (u.userType as any) ?? 'admin',
+    status: u.status,
+    created_at: u.createdAt,
+    updated_at: u.updatedAt
+  }
+  return mapped
 }
 
 export async function updateUser(id: number, payload: Partial<User>) {
-  const resp = await http.put<User>(`/users/${id}`, payload)
-  return resp.data
+  const body = {
+    id,
+    username: payload.username,
+    nickname: payload.nickname,
+    phone: payload.phone,
+    email: payload.email,
+    userType: payload.user_type,
+    status: payload.status,
+    avatarUrl: payload.avatar
+  }
+  const resp = await http.put(`/users/update/${id}`, body)
+  const result = resp.data as any
+  const data = result?.data ?? result
+  const u = data || {}
+  const mapped: User = {
+    id: u.id,
+    username: u.username,
+    nickname: u.nickname ?? null,
+    phone: u.phone ?? null,
+    email: u.email ?? null,
+    avatar: u.avatarUrl ?? null,
+    user_type: (u.userType as any) ?? 'admin',
+    status: u.status,
+    created_at: u.createdAt,
+    updated_at: u.updatedAt
+  }
+  return mapped
 }
 
 export async function deleteUser(id: number) {
-  const resp = await http.delete<void>(`/users/${id}`)
-  return resp.data
+  const resp = await http.delete(`/users/delete/${id}`)
+  const result = resp.data as any
+  return result?.data ?? result
 }
 
 // 可选：后端批量导入端点
@@ -32,11 +98,11 @@ export async function importUsersBulk(rows: Partial<User>[]) {
 
 // 集成接口示例
 export async function sendAliyunSms(phone: string, sceneCode = 'test_scene') {
-  const resp = await http.post('/sms/send', { phone, scene_code: sceneCode })
+  const resp = await http.post('/auth/sms/send', { countryCode: '86', phone })
   return resp.data
 }
 
 export async function wxLogin(wxCode: string) {
-  const resp = await http.post('/auth/wx/login', { code: wxCode })
+  const resp = await http.post('/auth/wechat/mp/login', { jsCode: wxCode })
   return resp.data
 }

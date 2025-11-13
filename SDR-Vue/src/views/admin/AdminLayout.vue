@@ -100,9 +100,9 @@ async function doLogout() {
 <style scoped>
 .admin-layout { height: 100vh; --admin-bar-height: 56px; }
 .aside { background: #ffffff; border-right: 1px solid #eee; padding: 0; }
-.brand { font-weight: 600; height: var(--admin-bar-height); display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-bottom: 1px solid #eee; }
+.brand { font-weight: 600; height: var(--admin-bar-height); display: flex; align-items: center; justify-content: center; padding: 0 12px; border-bottom: 1px solid #eee; position: relative; }
 .brand-text { white-space: nowrap; }
-.collapse-btn { margin-left: auto; }
+.collapse-btn { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }
 .menu { border-right: none; background: #f7f9fc; }
 /* 菜单项居中与高亮 */
 :deep(.el-menu-item) { display: flex; align-items: center; justify-content: center; gap: 8px; }

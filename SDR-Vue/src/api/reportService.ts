@@ -4,19 +4,73 @@ import type { PagedResult } from '../types/user'
 
 const base = '/reports'
 
+function fromServer(r: any): DisasterReport {
+  return {
+    id: r.id,
+    reporter_user_id: r.reporter?.id ?? null,
+    template_code: r.templateCode ?? null,
+    title: r.title,
+    description: r.description ?? null,
+    level: r.level,
+    latitude: r.latitude,
+    longitude: r.longitude,
+    address: r.address ?? null,
+    media_urls: r.mediaUrls ?? null,
+    status: r.status,
+    created_at: r.createdAt,
+    updated_at: r.updatedAt
+  }
+}
+
 export async function listReports(params: DisasterReportQueryParams){
-  const { data } = await http.get<PagedResult<DisasterReport>>(base, { params })
-  return data
+  const resp = await http.get(`${base}/getAll`)
+  const result = resp.data as any
+  const payload = result?.data ?? result
+  const list = (payload ?? []) as any[]
+  const items = list.map(fromServer)
+  const total = items.length
+  return { items, total } as PagedResult<DisasterReport>
 }
 export async function createReport(payload: Partial<DisasterReport>){
-  const { data } = await http.post(base, payload)
-  return data
+  const body = {
+    id: payload.id,
+    reporter: payload.reporter_user_id ? { id: payload.reporter_user_id } : undefined,
+    templateCode: payload.template_code,
+    title: payload.title,
+    description: payload.description,
+    level: payload.level,
+    latitude: payload.latitude,
+    longitude: payload.longitude,
+    address: payload.address,
+    mediaUrls: payload.media_urls,
+    status: payload.status
+  }
+  const resp = await http.post(`${base}/create`, body)
+  const result = resp.data as any
+  const data = result?.data ?? result
+  return fromServer(data)
 }
 export async function updateReport(id: number, payload: Partial<DisasterReport>){
-  const { data } = await http.put(`${base}/${id}`, payload)
-  return data
+  const body = {
+    id,
+    reporter: payload.reporter_user_id ? { id: payload.reporter_user_id } : undefined,
+    templateCode: payload.template_code,
+    title: payload.title,
+    description: payload.description,
+    level: payload.level,
+    latitude: payload.latitude,
+    longitude: payload.longitude,
+    address: payload.address,
+    mediaUrls: payload.media_urls,
+    status: payload.status
+  }
+  const resp = await http.put(`${base}/update/${id}`, body)
+  const result = resp.data as any
+  const data = result?.data ?? result
+  return fromServer(data)
 }
 export async function deleteReport(id: number){
-  const { data } = await http.delete(`${base}/${id}`)
-  return data
+  const resp = await http.delete(`${base}/delete/${id}`)
+  const result = resp.data as any
+  return result?.data ?? result
 }

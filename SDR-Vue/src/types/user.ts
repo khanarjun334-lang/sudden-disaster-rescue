@@ -7,7 +7,7 @@ export interface User {
   nickname: string | null
   phone: string | null
   email: string | null
-  password_hash: string
+  avatar: string | null
   user_type: UserType
   status: UserStatus
   created_at: string

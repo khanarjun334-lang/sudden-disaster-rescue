@@ -4,19 +4,54 @@ import type { PagedResult } from '../types/user'
 
 const base = '/teams'
 
+function fromServer(t: any): Team {
+  return {
+    id: t.id,
+    code: t.code,
+    name: t.name,
+    leader_user_id: t.leaderUser?.id ?? null,
+    status: t.status,
+    created_at: t.createdAt
+  }
+}
+
 export async function listTeams(params: TeamQueryParams){
-  const { data } = await http.get<PagedResult<Team>>(base, { params })
-  return data
+  const resp = await http.get(`${base}/getAll`)
+  const result = resp.data as any
+  const payload = result?.data ?? result
+  const list = (payload ?? []) as any[]
+  const items = list.map(fromServer)
+  const total = items.length
+  return { items, total } as PagedResult<Team>
 }
 export async function createTeam(payload: Partial<Team>){
-  const { data } = await http.post(base, payload)
-  return data
+  const body = {
+    id: payload.id,
+    code: payload.code,
+    name: payload.name,
+    leaderUser: payload.leader_user_id ? { id: payload.leader_user_id } : undefined,
+    status: payload.status
+  }
+  const resp = await http.post(`${base}/create`, body)
+  const result = resp.data as any
+  const data = result?.data ?? result
+  return fromServer(data)
 }
 export async function updateTeam(id: number, payload: Partial<Team>){
-  const { data } = await http.put(`${base}/${id}`, payload)
-  return data
+  const body = {
+    id,
+    code: payload.code,
+    name: payload.name,
+    leaderUser: payload.leader_user_id ? { id: payload.leader_user_id } : undefined,
+    status: payload.status
+  }
+  const resp = await http.put(`${base}/update/${id}`, body)
+  const result = resp.data as any
+  const data = result?.data ?? result
+  return fromServer(data)
 }
 export async function deleteTeam(id: number){
-  const { data } = await http.delete(`${base}/${id}`)
-  return data
+  const resp = await http.delete(`${base}/delete/${id}`)
+  const result = resp.data as any
+  return result?.data ?? result
 }

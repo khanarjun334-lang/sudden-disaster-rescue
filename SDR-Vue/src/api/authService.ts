@@ -24,8 +24,20 @@ export async function login(
 export async function getUserById(userId: number): Promise<User> {
   const resp = await http.get(`/users/getById/${userId}`)
   const result = resp.data as any
-  const user = result?.data ?? result
-  return user as User
+  const u = result?.data ?? result
+  const mapped: User = {
+    id: u.id,
+    username: u.username,
+    nickname: u.nickname ?? null,
+    phone: u.phone ?? null,
+    email: u.email ?? null,
+    avatar: u.avatarUrl ?? null,
+    user_type: (u.userType as any) ?? 'admin',
+    status: u.status,
+    created_at: u.createdAt,
+    updated_at: u.updatedAt
+  }
+  return mapped
 }
 
 export async function logout(): Promise<void> {

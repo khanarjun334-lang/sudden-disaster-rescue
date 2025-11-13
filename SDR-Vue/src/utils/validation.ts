@@ -4,7 +4,7 @@ const USERNAME_MAX = 64
 const NICKNAME_MAX = 64
 const PHONE_MAX = 20
 const EMAIL_MAX = 128
-const PASSWORD_HASH_MAX = 128
+const AVATAR_MAX = 512
 
 export function isEmail(value: string) {
   // 简单邮箱校验
@@ -26,8 +26,8 @@ export function validateUserRecord(record: Partial<User>) {
     if (record.email.length > EMAIL_MAX) errors.push('邮箱长度需<=128')
     if (!isEmail(record.email)) errors.push('邮箱格式不正确')
   }
-  if (!record.password_hash || record.password_hash.length > PASSWORD_HASH_MAX) {
-    errors.push('密码哈希必填且长度<=128')
+  if (record.avatar && record.avatar.length > AVATAR_MAX) {
+    errors.push('头像地址长度需<=512')
   }
   const types: UserType[] = ['admin']
   const statuses: UserStatus[] = ['active', 'disabled', 'pending']
