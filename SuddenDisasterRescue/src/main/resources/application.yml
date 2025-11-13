@@ -62,6 +62,14 @@ features:
   debug:
     request-logging-enabled: ${FEATURE_DEBUG_REQUEST_LOGGING_ENABLED:true}
 
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 20MB
+
+storage:
+  upload-dir: uploads
+
 aliyun:
   sms:
     region-id: ${ALIYUN_SMS_REGION:cn-hangzhou}

@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS `user` (
   `nickname` VARCHAR(64) DEFAULT NULL COMMENT '昵称',
   `phone` VARCHAR(20) DEFAULT NULL COMMENT '手机号（唯一）',
   `email` VARCHAR(128) DEFAULT NULL COMMENT '邮箱（唯一）',
+  `avatar_url` VARCHAR(512) DEFAULT NULL COMMENT '头像URL',
   `password_hash` VARCHAR(128) NOT NULL COMMENT '密码哈希',
   `user_type` VARCHAR(32) NOT NULL DEFAULT 'user' COMMENT '用户类型：user|volunteer|team_member|admin',
   `status` VARCHAR(32) NOT NULL DEFAULT 'active' COMMENT '状态：active|disabled|pending',

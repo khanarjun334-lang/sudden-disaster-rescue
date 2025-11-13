@@ -82,6 +82,12 @@ public class User {
     @Comment("状态：active|disabled|pending")
     private UserStatus status;
 
+    /** 头像地址 */
+    @Size(max = 512)
+    @Column(name = "avatar_url", length = 512)
+    @Comment("头像地址")
+    private String avatarUrl;
+
     /** 创建时间 */
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)

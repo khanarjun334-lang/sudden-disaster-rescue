@@ -5,14 +5,20 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import com.niit.qgj.interceptor.RequestLoggingInterceptor;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {
 
     @Value("${features.debug.request-logging-enabled:true}")
     private boolean requestLoggingEnabled;
+
+    @Value("${storage.upload-dir:uploads}")
+    private String uploadDir;
 
     @Autowired
     private RequestLoggingInterceptor requestLoggingInterceptor;
@@ -35,5 +41,16 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .exposedHeaders("Authorization", "Authorization")
                 .allowCredentials(true)
                 .maxAge(3600);
+    }
+
+    @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        Path p = Paths.get(uploadDir);
+        if (!p.isAbsolute()) {
+            p = Paths.get(System.getProperty("user.dir")).resolve(uploadDir);
+        }
+        String location = p.toAbsolutePath().toUri().toString();
+        registry.addResourceHandler("/uploads/**")
+                .addResourceLocations(location);
     }
 }

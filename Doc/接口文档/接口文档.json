@@ -83,6 +83,10 @@
     {
       "name": "灾情详情",
       "description": "灾情详情的增删改查"
+    },
+    {
+      "name": "文件上传",
+      "description": "图片上传接口"
     }
   ],
   "paths": {
@@ -590,119 +594,41 @@
         }
       }
     },
-    "/auth/wechat/mp/login": {
+    "/api/users/{id}/avatar": {
       "post": {
         "tags": [
-          "注册登录集合"
+          "用户管理"
         ],
-        "operationId": "wechatMpLogin",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WechatLoginRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultMapStringObject"
-                }
-              }
+        "summary": "上传用户头像并更新头像地址",
+        "operationId": "uploadAvatar",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
             }
           }
-        }
-      }
-    },
-    "/auth/sms/send": {
-      "post": {
-        "tags": [
-          "注册登录集合"
         ],
-        "operationId": "sendSms",
         "requestBody": {
           "content": {
-            "application/json": {
+            "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/SmsSendRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultVoid"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/sms/login": {
-      "post": {
-        "tags": [
-          "注册登录集合"
-        ],
-        "operationId": "smsLogin",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SmsLoginRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultMapStringObject"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/roles/bind-volunteer": {
-      "post": {
-        "tags": [
-          "注册登录集合"
-        ],
-        "operationId": "bindVolunteer",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
+                "required": [
+                  "file"
+                ],
                 "type": "object",
                 "properties": {
-                  "req": {
-                    "$ref": "#/components/schemas/RoleBindRequest"
-                  },
-                  "volunteerCode": {
-                    "type": "string"
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
                   }
                 }
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -710,185 +636,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResultVoid"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/roles/bind-team-member": {
-      "post": {
-        "tags": [
-          "注册登录集合"
-        ],
-        "operationId": "bindTeamMember",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "req": {
-                    "$ref": "#/components/schemas/RoleBindRequest"
-                  },
-                  "teamCode": {
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultVoid"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/password/register": {
-      "post": {
-        "tags": [
-          "注册登录集合"
-        ],
-        "operationId": "passwordRegister",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PasswordRegisterRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultUser"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/password/login": {
-      "post": {
-        "tags": [
-          "注册登录集合"
-        ],
-        "operationId": "passwordLogin",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PasswordLoginRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultMapStringObject"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/logout": {
-      "post": {
-        "tags": [
-          "注册登录集合"
-        ],
-        "summary": "退出登录（当前设备）",
-        "operationId": "logout",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultVoid"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/logout/all": {
-      "post": {
-        "tags": [
-          "注册登录集合"
-        ],
-        "summary": "退出登录（所有设备会话）",
-        "operationId": "logoutAll",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultVoid"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/admin/create": {
-      "post": {
-        "tags": [
-          "注册登录集合"
-        ],
-        "operationId": "createAdmin",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "req": {
-                    "$ref": "#/components/schemas/AdminCreateRequest"
-                  },
-                  "adminKey": {
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResultUser"
+                  "$ref": "#/components/schemas/ResultString"
                 }
               }
             }
@@ -1175,6 +923,45 @@
         }
       }
     },
+    "/api/files/upload": {
+      "post": {
+        "tags": [
+          "文件上传"
+        ],
+        "summary": "上传图片",
+        "operationId": "upload",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "file"
+                ],
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultString"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/events/create": {
       "post": {
         "tags": [
@@ -1261,6 +1048,351 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ResultCommand"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/wechat/mp/login": {
+      "post": {
+        "tags": [
+          "注册登录集合"
+        ],
+        "operationId": "wechatMpLogin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WechatLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultMapStringObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/sms/send": {
+      "post": {
+        "tags": [
+          "注册登录集合"
+        ],
+        "operationId": "sendSms",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmsSendRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/sms/login": {
+      "post": {
+        "tags": [
+          "注册登录集合"
+        ],
+        "operationId": "smsLogin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmsLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultMapStringObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/roles/bind-volunteer": {
+      "post": {
+        "tags": [
+          "注册登录集合"
+        ],
+        "operationId": "bindVolunteer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "req": {
+                    "$ref": "#/components/schemas/RoleBindRequest"
+                  },
+                  "volunteerCode": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/roles/bind-team-member": {
+      "post": {
+        "tags": [
+          "注册登录集合"
+        ],
+        "operationId": "bindTeamMember",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "req": {
+                    "$ref": "#/components/schemas/RoleBindRequest"
+                  },
+                  "teamCode": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/password/register": {
+      "post": {
+        "tags": [
+          "注册登录集合"
+        ],
+        "operationId": "passwordRegister",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordRegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultUser"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/password/login": {
+      "post": {
+        "tags": [
+          "注册登录集合"
+        ],
+        "operationId": "passwordLogin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultMapStringObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "注册登录集合"
+        ],
+        "summary": "退出登录（当前设备）",
+        "operationId": "logout",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout/all": {
+      "post": {
+        "tags": [
+          "注册登录集合"
+        ],
+        "summary": "退出登录（所有设备会话）",
+        "operationId": "logoutAll",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/admin/register-login": {
+      "post": {
+        "tags": [
+          "注册登录集合"
+        ],
+        "summary": "管理员注册并登录（单接口原子化）",
+        "operationId": "createAdminAndLogin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "req": {
+                    "$ref": "#/components/schemas/AdminCreateRequest"
+                  },
+                  "adminKey": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultMapStringObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/admin/create": {
+      "post": {
+        "tags": [
+          "注册登录集合"
+        ],
+        "operationId": "createAdmin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "req": {
+                    "$ref": "#/components/schemas/AdminCreateRequest"
+                  },
+                  "adminKey": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultUser"
                 }
               }
             }
@@ -2431,6 +2563,11 @@
               "PENDING"
             ]
           },
+          "avatarUrl": {
+            "maxLength": 512,
+            "minLength": 0,
+            "type": "string"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -3263,6 +3400,24 @@
           },
           "data": {
             "$ref": "#/components/schemas/Command"
+          }
+        }
+      },
+      "ResultString": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string"
           }
         }
       },

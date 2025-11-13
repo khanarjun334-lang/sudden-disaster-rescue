@@ -30,7 +30,7 @@ v1.0
 
 ## 3.1	wechatMpLogin
 
-> POST  /auth/wechat/mp/login
+> POST  /api/auth/wechat/mp/login
 ### 请求体(Request Body)
 | 参数名称 | 数据类型 | 默认值 | 不为空 | 描述 |
 | ------ | ------ | ------ | ------ | ------ |
@@ -52,7 +52,7 @@ v1.0
 
 ## 3.2	sendSms
 
-> POST  /auth/sms/send
+> POST  /api/auth/sms/send
 ### 请求体(Request Body)
 | 参数名称 | 数据类型 | 默认值 | 不为空 | 描述 |
 | ------ | ------ | ------ | ------ | ------ |
@@ -75,7 +75,7 @@ v1.0
 
 ## 3.3	smsLogin
 
-> POST  /auth/sms/login
+> POST  /api/auth/sms/login
 ### 请求体(Request Body)
 | 参数名称 | 数据类型 | 默认值 | 不为空 | 描述 |
 | ------ | ------ | ------ | ------ | ------ |
@@ -99,7 +99,7 @@ v1.0
 
 ## 3.4	bindVolunteer
 
-> POST  /auth/roles/bind-volunteer
+> POST  /api/auth/roles/bind-volunteer
 ### 请求体(Request Body)
 | 参数名称 | 数据类型 | 默认值 | 不为空 | 描述 |
 | ------ | ------ | ------ | ------ | ------ |
@@ -123,7 +123,7 @@ v1.0
 
 ## 3.5	bindTeamMember
 
-> POST  /auth/roles/bind-team-member
+> POST  /api/auth/roles/bind-team-member
 ### 请求体(Request Body)
 | 参数名称 | 数据类型 | 默认值 | 不为空 | 描述 |
 | ------ | ------ | ------ | ------ | ------ |
@@ -147,7 +147,7 @@ v1.0
 
 ## 3.6	passwordRegister
 
-> POST  /auth/password/register
+> POST  /api/auth/password/register
 ### 请求体(Request Body)
 | 参数名称 | 数据类型 | 默认值 | 不为空 | 描述 |
 | ------ | ------ | ------ | ------ | ------ |
@@ -172,6 +172,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 
@@ -183,7 +184,7 @@ v1.0
 
 ## 3.7	passwordLogin
 
-> POST  /auth/password/login
+> POST  /api/auth/password/login
 ### 请求体(Request Body)
 | 参数名称 | 数据类型 | 默认值 | 不为空 | 描述 |
 | ------ | ------ | ------ | ------ | ------ |
@@ -206,7 +207,7 @@ v1.0
 
 ## 3.8	退出登录（当前设备）
 
-> POST  /auth/logout
+> POST  /api/auth/logout
 ### 响应体
 ● 200 响应数据格式：JSON
 | 参数名称 | 类型 | 默认值 | 不为空 | 描述 |
@@ -224,7 +225,7 @@ v1.0
 
 ## 3.9	退出登录（所有设备会话）
 
-> POST  /auth/logout/all
+> POST  /api/auth/logout/all
 ### 响应体
 ● 200 响应数据格式：JSON
 | 参数名称 | 类型 | 默认值 | 不为空 | 描述 |
@@ -240,9 +241,38 @@ v1.0
 
 
 
-## 3.10	createAdmin
+## 3.10	管理员注册并登录（单接口原子化）
 
-> POST  /auth/admin/create
+> POST  /api/auth/admin/register-login
+### 请求体(Request Body)
+| 参数名称 | 数据类型 | 默认值 | 不为空 | 描述 |
+| ------ | ------ | ------ | ------ | ------ |
+| req|object||false||
+|⇥ key|string||true||
+|⇥ username|string||true||
+|⇥ nickname|string||false||
+|⇥ phone|string||false||
+|⇥ email|string||false||
+|⇥ password|string||true||
+| adminKey|string||false||
+### 响应体
+● 200 响应数据格式：JSON
+| 参数名称 | 类型 | 默认值 | 不为空 | 描述 |
+| ------ | ------ | ------ | ------ | ------ |
+| success|boolean||false||
+| code|int32||false||
+| message|string||false||
+| data|object||false||
+
+##### 接口描述
+> 
+
+
+
+
+## 3.11	createAdmin
+
+> POST  /api/auth/admin/create
 ### 请求体(Request Body)
 | 参数名称 | 数据类型 | 默认值 | 不为空 | 描述 |
 | ------ | ------ | ------ | ------ | ------ |
@@ -270,6 +300,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 
@@ -303,6 +334,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 | status|string||true||
@@ -327,6 +359,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ status|string||true||
@@ -356,6 +389,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 | status|string||true||
@@ -380,6 +414,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ status|string||true||
@@ -418,6 +453,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ status|string||true||
@@ -452,6 +488,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ status|string||false||
@@ -665,6 +702,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 | provider|string||true||
@@ -691,6 +729,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ provider|string||true||
@@ -722,6 +761,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 | provider|string||true||
@@ -748,6 +788,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ provider|string||true||
@@ -788,6 +829,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ provider|string||true||
@@ -824,6 +866,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ provider|string||false||
@@ -892,6 +935,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ verifiedAt|string||false||
@@ -913,6 +957,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 | createdAt|string||false||
@@ -944,6 +989,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ verifiedAt|string||false||
@@ -965,6 +1011,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ createdAt|string||false||
@@ -1001,6 +1048,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ verifiedAt|string||false||
@@ -1022,6 +1070,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 | createdAt|string||false||
@@ -1053,6 +1102,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ verifiedAt|string||false||
@@ -1074,6 +1124,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ createdAt|string||false||
@@ -1119,6 +1170,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ verifiedAt|string||false||
@@ -1140,6 +1192,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ createdAt|string||false||
@@ -1181,6 +1234,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ verifiedAt|string||false||
@@ -1202,6 +1256,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ createdAt|string||false||
@@ -1262,6 +1317,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 | status|string||true||
@@ -1293,6 +1349,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ status|string||true||
@@ -1329,6 +1386,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 | status|string||true||
@@ -1360,6 +1418,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ status|string||true||
@@ -1405,6 +1464,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ status|string||true||
@@ -1446,6 +1506,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ status|string||false||
@@ -1545,6 +1606,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ verifiedAt|string||false||
@@ -1563,6 +1625,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ templateCode|string||false||
@@ -1604,6 +1667,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ verifiedAt|string||false||
@@ -1622,6 +1686,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ templateCode|string||false||
@@ -1668,6 +1733,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ verifiedAt|string||false||
@@ -1686,6 +1752,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ templateCode|string||false||
@@ -1727,6 +1794,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ verifiedAt|string||false||
@@ -1745,6 +1813,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ templateCode|string||false||
@@ -1800,6 +1869,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ verifiedAt|string||false||
@@ -1818,6 +1888,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ templateCode|string||false||
@@ -1869,6 +1940,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ verifiedAt|string||false||
@@ -1887,6 +1959,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ templateCode|string||false||
@@ -1953,6 +2026,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 | template|object||false||
@@ -1986,6 +2060,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ template|object||false||
@@ -2024,6 +2099,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 | template|object||false||
@@ -2057,6 +2133,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ template|object||false||
@@ -2104,6 +2181,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ template|object||false||
@@ -2147,6 +2225,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ template|object||false||
@@ -2223,6 +2302,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ verifiedAt|string||false||
@@ -2244,6 +2324,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ createdAt|string||false||
@@ -2258,6 +2339,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 | assigneeTeam|object||false||
@@ -2273,6 +2355,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ status|string||true||
@@ -2312,6 +2395,7 @@ v1.0
 |⇥⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥⇥ userType|string||true||
 |⇥⇥⇥⇥ status|string||true||
+|⇥⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥⇥ updatedAt|string||false||
 |⇥⇥⇥ verifiedAt|string||false||
@@ -2333,6 +2417,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ createdAt|string||false||
@@ -2347,6 +2432,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ assigneeTeam|object||false||
@@ -2362,6 +2448,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ status|string||true||
@@ -2406,6 +2493,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ verifiedAt|string||false||
@@ -2427,6 +2515,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ createdAt|string||false||
@@ -2441,6 +2530,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 | assigneeTeam|object||false||
@@ -2456,6 +2546,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ status|string||true||
@@ -2495,6 +2586,7 @@ v1.0
 |⇥⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥⇥ userType|string||true||
 |⇥⇥⇥⇥ status|string||true||
+|⇥⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥⇥ updatedAt|string||false||
 |⇥⇥⇥ verifiedAt|string||false||
@@ -2516,6 +2608,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ createdAt|string||false||
@@ -2530,6 +2623,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ assigneeTeam|object||false||
@@ -2545,6 +2639,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ status|string||true||
@@ -2598,6 +2693,7 @@ v1.0
 |⇥⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥⇥ userType|string||true||
 |⇥⇥⇥⇥ status|string||true||
+|⇥⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥⇥ updatedAt|string||false||
 |⇥⇥⇥ verifiedAt|string||false||
@@ -2619,6 +2715,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ createdAt|string||false||
@@ -2633,6 +2730,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ assigneeTeam|object||false||
@@ -2648,6 +2746,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ status|string||true||
@@ -2697,6 +2796,7 @@ v1.0
 |⇥⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥⇥ userType|string||true||
 |⇥⇥⇥⇥ status|string||true||
+|⇥⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥⇥ updatedAt|string||false||
 |⇥⇥⇥ verifiedAt|string||false||
@@ -2718,6 +2818,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ createdAt|string||false||
@@ -2732,6 +2833,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ assigneeTeam|object||false||
@@ -2747,6 +2849,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ status|string||true||
@@ -2806,6 +2909,7 @@ v1.0
 | passwordHash|string||true||
 | userType|string||true||
 | status|string||true||
+| avatarUrl|string||false||
 | createdAt|string||false||
 | updatedAt|string||false||
 ### 响应体
@@ -2824,6 +2928,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 
@@ -2833,7 +2938,33 @@ v1.0
 
 
 
-## 13.2	创建用户
+## 13.2	上传用户头像并更新头像地址
+
+> POST  /api/users/{id}/avatar
+### 地址参数（Path Variable）
+| 参数名称 | 默认值 | 描述 |
+| ------ | ------ | ------ |
+|id|||
+### 请求体(Request Body)
+| 参数名称 | 数据类型 | 默认值 | 不为空 | 描述 |
+| ------ | ------ | ------ | ------ | ------ |
+| file|string||true||
+### 响应体
+● 200 响应数据格式：JSON
+| 参数名称 | 类型 | 默认值 | 不为空 | 描述 |
+| ------ | ------ | ------ | ------ | ------ |
+| success|boolean||false||
+| code|int32||false||
+| message|string||false||
+| data|string||false||
+
+##### 接口描述
+> 
+
+
+
+
+## 13.3	创建用户
 
 > POST  /api/users/create
 ### 请求体(Request Body)
@@ -2847,6 +2978,7 @@ v1.0
 | passwordHash|string||true||
 | userType|string||true||
 | status|string||true||
+| avatarUrl|string||false||
 | createdAt|string||false||
 | updatedAt|string||false||
 ### 响应体
@@ -2865,6 +2997,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 
@@ -2874,7 +3007,7 @@ v1.0
 
 
 
-## 13.3	分页查询用户
+## 13.4	分页查询用户
 
 > GET  /api/users/page
 ### 请求参数(Query Param)
@@ -2902,6 +3035,7 @@ v1.0
 |⇥⇥ passwordHash|string||false||
 |⇥⇥ userType|string||false||
 |⇥⇥ status|string||false||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 
@@ -2911,7 +3045,7 @@ v1.0
 
 
 
-## 13.4	按ID获取用户
+## 13.5	按ID获取用户
 
 > GET  /api/users/getById/{id}
 ### 地址参数（Path Variable）
@@ -2934,6 +3068,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 
@@ -2943,7 +3078,7 @@ v1.0
 
 
 
-## 13.5	获取全部用户
+## 13.6	获取全部用户
 
 > GET  /api/users/getAll
 ### 响应体
@@ -2962,6 +3097,7 @@ v1.0
 |⇥ passwordHash|string||false||
 |⇥ userType|string||false||
 |⇥ status|string||false||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 
@@ -2971,7 +3107,7 @@ v1.0
 
 
 
-## 13.6	删除用户
+## 13.7	删除用户
 
 > DELETE  /api/users/delete/{id}
 ### 地址参数（Path Variable）
@@ -3015,6 +3151,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 | templateCode|string||false||
@@ -3046,6 +3183,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ templateCode|string||false||
@@ -3082,6 +3220,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 | templateCode|string||false||
@@ -3113,6 +3252,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ templateCode|string||false||
@@ -3158,6 +3298,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ templateCode|string||false||
@@ -3199,6 +3340,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ templateCode|string||false||
@@ -3274,6 +3416,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ verifiedAt|string||false||
@@ -3295,6 +3438,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ createdAt|string||false||
@@ -3308,6 +3452,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 | targetTeam|object||false||
@@ -3323,6 +3468,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ status|string||true||
@@ -3338,6 +3484,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 | issuedAt|string||false||
@@ -3372,6 +3519,7 @@ v1.0
 |⇥⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥⇥ userType|string||true||
 |⇥⇥⇥⇥ status|string||true||
+|⇥⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥⇥ updatedAt|string||false||
 |⇥⇥⇥ verifiedAt|string||false||
@@ -3393,6 +3541,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ createdAt|string||false||
@@ -3406,6 +3555,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ targetTeam|object||false||
@@ -3421,6 +3571,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ status|string||true||
@@ -3436,6 +3587,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ issuedAt|string||false||
@@ -3475,6 +3627,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ verifiedAt|string||false||
@@ -3496,6 +3649,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ createdAt|string||false||
@@ -3509,6 +3663,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 | targetTeam|object||false||
@@ -3524,6 +3679,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ status|string||true||
@@ -3539,6 +3695,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 | issuedAt|string||false||
@@ -3573,6 +3730,7 @@ v1.0
 |⇥⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥⇥ userType|string||true||
 |⇥⇥⇥⇥ status|string||true||
+|⇥⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥⇥ updatedAt|string||false||
 |⇥⇥⇥ verifiedAt|string||false||
@@ -3594,6 +3752,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ createdAt|string||false||
@@ -3607,6 +3766,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ targetTeam|object||false||
@@ -3622,6 +3782,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ status|string||true||
@@ -3637,6 +3798,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ issuedAt|string||false||
@@ -3685,6 +3847,7 @@ v1.0
 |⇥⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥⇥ userType|string||true||
 |⇥⇥⇥⇥ status|string||true||
+|⇥⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥⇥ updatedAt|string||false||
 |⇥⇥⇥ verifiedAt|string||false||
@@ -3706,6 +3869,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ createdAt|string||false||
@@ -3719,6 +3883,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ targetTeam|object||false||
@@ -3734,6 +3899,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ status|string||true||
@@ -3749,6 +3915,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ issuedAt|string||false||
@@ -3793,6 +3960,7 @@ v1.0
 |⇥⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥⇥ userType|string||true||
 |⇥⇥⇥⇥ status|string||true||
+|⇥⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥⇥ updatedAt|string||false||
 |⇥⇥⇥ verifiedAt|string||false||
@@ -3814,6 +3982,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ createdAt|string||false||
@@ -3827,6 +3996,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ targetTeam|object||false||
@@ -3842,6 +4012,7 @@ v1.0
 |⇥⇥⇥ passwordHash|string||true||
 |⇥⇥⇥ userType|string||true||
 |⇥⇥⇥ status|string||true||
+|⇥⇥⇥ avatarUrl|string||false||
 |⇥⇥⇥ createdAt|string||false||
 |⇥⇥⇥ updatedAt|string||false||
 |⇥⇥ status|string||true||
@@ -3857,6 +4028,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ issuedAt|string||false||
@@ -3920,6 +4092,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 | verifiedAt|string||false||
@@ -3952,6 +4125,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ verifiedAt|string||false||
@@ -3989,6 +4163,7 @@ v1.0
 |⇥ passwordHash|string||true||
 |⇥ userType|string||true||
 |⇥ status|string||true||
+|⇥ avatarUrl|string||false||
 |⇥ createdAt|string||false||
 |⇥ updatedAt|string||false||
 | verifiedAt|string||false||
@@ -4021,6 +4196,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ verifiedAt|string||false||
@@ -4067,6 +4243,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ verifiedAt|string||false||
@@ -4109,6 +4286,7 @@ v1.0
 |⇥⇥ passwordHash|string||true||
 |⇥⇥ userType|string||true||
 |⇥⇥ status|string||true||
+|⇥⇥ avatarUrl|string||false||
 |⇥⇥ createdAt|string||false||
 |⇥⇥ updatedAt|string||false||
 |⇥ verifiedAt|string||false||
@@ -4138,6 +4316,30 @@ v1.0
 | code|int32||false||
 | message|string||false||
 | data|object||false||
+
+##### 接口描述
+> 
+
+
+
+
+## 17	文件上传
+
+## 17.1	上传图片
+
+> POST  /api/files/upload
+### 请求体(Request Body)
+| 参数名称 | 数据类型 | 默认值 | 不为空 | 描述 |
+| ------ | ------ | ------ | ------ | ------ |
+| file|string||true||
+### 响应体
+● 200 响应数据格式：JSON
+| 参数名称 | 类型 | 默认值 | 不为空 | 描述 |
+| ------ | ------ | ------ | ------ | ------ |
+| success|boolean||false||
+| code|int32||false||
+| message|string||false||
+| data|string||false||
 
 ##### 接口描述
 > 

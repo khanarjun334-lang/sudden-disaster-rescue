@@ -11,12 +11,13 @@
         <result column="password_hash" property="passwordHash"/>
         <result column="user_type" property="userType"/>
         <result column="status" property="status"/>
+        <result column="avatar_url" property="avatarUrl"/>
         <result column="created_at" property="createdAt"/>
         <result column="updated_at" property="updatedAt"/>
     </resultMap>
 
     <sql id="baseColumns">
-        id, username, nickname, phone, email, password_hash, user_type, status, created_at, updated_at
+        id, username, nickname, phone, email, password_hash, user_type, status, avatar_url, created_at, updated_at
     </sql>
 
     <select id="selectAll" resultMap="UserMap">
@@ -48,9 +49,9 @@
 
     <insert id="insert" parameterType="com.niit.qgj.entity.User" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO `user`
-        (username, nickname, phone, email, password_hash, user_type, status)
+        (username, nickname, phone, email, password_hash, user_type, status, avatar_url)
         VALUES
-        (#{username}, #{nickname}, #{phone}, #{email}, #{passwordHash}, #{userType}, #{status})
+        (#{username}, #{nickname}, #{phone}, #{email}, #{passwordHash}, #{userType}, #{status}, #{avatarUrl})
     </insert>
 
     <update id="update" parameterType="com.niit.qgj.entity.User">
@@ -62,7 +63,8 @@
           email = #{email},
           password_hash = #{passwordHash},
           user_type = #{userType},
-          status = #{status}
+          status = #{status},
+          avatar_url = #{avatarUrl}
         WHERE id = #{id}
     </update>
 
