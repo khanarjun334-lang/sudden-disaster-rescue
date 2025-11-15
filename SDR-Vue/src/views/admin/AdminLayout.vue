@@ -7,7 +7,7 @@ import { useNotificationsStore } from '@/stores/notifications'
 import type { NotificationItem } from '@/stores/notifications'
 import { Bell } from '@element-plus/icons-vue'
 import { DataBoard, User, MapLocation, Edit, UserFilled, List, Promotion, Document, Setting, Message, Fold, Expand, Link, ArrowDown } from '@element-plus/icons-vue'
-import { changePassword, sendSmsCode, sendEmailCode } from '@/api/authService'
+import { changePassword, sendSmsCode, sendEmailCode, rebindPhone, resetPasswordBySms, bindPhone } from '@/api/authService'
 import { uploadUserAvatar, updateUser } from '@/api/userService'
 import type { UploadRequestOptions } from 'element-plus'
 
@@ -32,6 +32,8 @@ const profileEdit = ref(false)
 const editModel = ref({ nickname: '', email: '', phone: '' })
 const emailCode = ref('')
 const emailSending = ref(false)
+const emailCooldown = ref(0)
+let emailTimer: any = null
 const avatarSrc = computed(() => {
   const u: any = auth.user
   const p: string = (u?.avatar ?? u?.avatarUrl ?? '') as string
@@ -68,13 +70,30 @@ const phoneOldCode = ref('')
 const phoneNewCode = ref('')
 const phoneOldSending = ref(false)
 const phoneNewSending = ref(false)
+const phoneOldCooldown = ref(0)
+const phoneNewCooldown = ref(0)
+let phoneOldTimer: any = null
+let phoneNewTimer: any = null
 async function sendEmailBindCode(){
   if (!editModel.value.email) { ElMessage.error('请输入邮箱'); return }
   emailSending.value = true
   try{
     const resp:any = await sendEmailCode(editModel.value.email)
     if (resp?.code === 503) { ElMessage.info('邮箱验证码服务未启用，流程已预留') }
-    else { ElMessage.success('验证码已发送') }
+    else {
+      ElMessage.success('验证码已发送')
+      emailCooldown.value = 60
+      if (emailTimer) { try { clearInterval(emailTimer) } catch {} }
+      emailTimer = setInterval(() => {
+        if (emailCooldown.value <= 1) {
+          emailCooldown.value = 0
+          try { clearInterval(emailTimer) } catch {}
+          emailTimer = null
+        } else {
+          emailCooldown.value = emailCooldown.value - 1
+        }
+      }, 1000)
+    }
   }catch(e:any){ ElMessage.error(e?.message || '发送失败') } finally { emailSending.value=false }
 }
 function startEditProfile(){
@@ -94,8 +113,14 @@ async function saveProfile(){
     payload.email = editModel.value.email
   }
   if ((editModel.value.phone||'') !== (auth.user?.phone||'')) {
-    if (!phoneOldCode.value || !phoneNewCode.value) { ElMessage.error('请填写旧/新手机号验证码'); return }
-    payload.phone = editModel.value.phone
+    const isBound = !!(auth.user?.phone || '')
+    if (isBound) {
+      if (!phoneOldCode.value || !phoneNewCode.value) { ElMessage.error('请填写旧/新手机号验证码'); return }
+      try { await rebindPhone(phoneOldCode.value, phoneNewCode.value, editModel.value.phone, '86', '86'); await auth.fetchMeIfPossible() } catch(e:any) { ElMessage.error(e?.message||'更换手机号失败'); return }
+    } else {
+      if (!phoneNewCode.value) { ElMessage.error('请输入手机号验证码'); return }
+      try { await bindPhone('86', editModel.value.phone, phoneNewCode.value); await auth.fetchMeIfPossible() } catch(e:any) { ElMessage.error(e?.message||'绑定手机号失败'); return }
+    }
   }
   const updated = await updateUser(auth.user.id, payload)
   auth.user = { ...updated }
@@ -125,7 +150,7 @@ async function sendPwdSms(){
   if (!smsPhone.value) { ElMessage.error('请输入手机号'); return }
   smsSending.value = true
   try{
-    const resp:any = await sendSmsCode(smsPhone.value)
+    const resp:any = await sendSmsCode(smsPhone.value, '86', 'login')
     if (resp?.code === 503) {
       ElMessage.info('短信功能未启用，已预留流程')
     } else {
@@ -148,8 +173,8 @@ async function submitChangePassword() {
     if (pwdTab.value==='byOld') {
       await changePassword(passwordForm.value.old, passwordForm.value.new1)
     } else {
-      ElMessage.info('短信重置功能已预留，待后端接口上线')
-      return
+      if (!smsPhone.value || !smsCode.value) { ElMessage.error('请填写手机号与短信验证码'); pwdLoading.value=false; return }
+      await resetPasswordBySms('86', smsPhone.value, smsCode.value, passwordForm.value.new1)
     }
     ElMessage.success('密码已更新')
     passwordOpen.value = false
@@ -162,18 +187,86 @@ async function submitChangePassword() {
 }
 
 async function sendPhoneOldCode(){
-  const phoneOld = auth.user?.phone || ''
-  if (!phoneOld) { ElMessage.error('旧手机号为空'); return }
+  const phoneFull = auth.user?.phone || ''
+  const phoneLocal = phoneFull.startsWith('86') ? phoneFull.slice(2) : phoneFull
+  if (!phoneLocal) { ElMessage.error('旧手机号为空'); return }
   phoneOldSending.value=true
-  try{ const resp:any = await sendSmsCode(phoneOld); if (resp?.code===503) ElMessage.info('短信未启用，流程预留'); else ElMessage.success('验证码已发送') }catch(e:any){ ElMessage.error(e?.message||'发送失败') } finally { phoneOldSending.value=false }
+  try{
+    const resp:any = await sendSmsCode(phoneLocal, '86', 'rebind')
+    if (resp?.code===503) {
+      ElMessage.info('短信未启用，流程预留')
+    } else if (resp?.code===429) {
+      ElMessage.warning('发送频繁，请稍候再试')
+      phoneOldCooldown.value = 60
+      if (phoneOldTimer) { try { clearInterval(phoneOldTimer) } catch {} }
+      phoneOldTimer = setInterval(() => {
+        if (phoneOldCooldown.value <= 1) {
+          phoneOldCooldown.value = 0
+          try { clearInterval(phoneOldTimer) } catch {}
+          phoneOldTimer = null
+        } else {
+          phoneOldCooldown.value = phoneOldCooldown.value - 1
+        }
+      }, 1000)
+    } else {
+      ElMessage.success('验证码已发送')
+      phoneOldCooldown.value = 60
+      if (phoneOldTimer) { try { clearInterval(phoneOldTimer) } catch {} }
+      phoneOldTimer = setInterval(() => {
+        if (phoneOldCooldown.value <= 1) {
+          phoneOldCooldown.value = 0
+          try { clearInterval(phoneOldTimer) } catch {}
+          phoneOldTimer = null
+        } else {
+          phoneOldCooldown.value = phoneOldCooldown.value - 1
+        }
+      }, 1000)
+    }
+  }catch(e:any){ ElMessage.error(e?.message||'发送失败') } finally { phoneOldSending.value=false }
 }
 async function sendPhoneNewCode(){
   if (!editModel.value.phone) { ElMessage.error('请输入新手机号'); return }
   phoneNewSending.value=true
-  try{ const resp:any = await sendSmsCode(editModel.value.phone); if (resp?.code===503) ElMessage.info('短信未启用，流程预留'); else ElMessage.success('验证码已发送') }catch(e:any){ ElMessage.error(e?.message||'发送失败') } finally { phoneNewSending.value=false }
+  try{
+    const resp:any = await sendSmsCode(editModel.value.phone, '86', 'rebind')
+    if (resp?.code===503) {
+      ElMessage.info('短信未启用，流程预留')
+    } else if (resp?.code===429) {
+      ElMessage.warning('发送频繁，请稍候再试')
+      phoneNewCooldown.value = 60
+      if (phoneNewTimer) { try { clearInterval(phoneNewTimer) } catch {} }
+      phoneNewTimer = setInterval(() => {
+        if (phoneNewCooldown.value <= 1) {
+          phoneNewCooldown.value = 0
+          try { clearInterval(phoneNewTimer) } catch {}
+          phoneNewTimer = null
+        } else {
+          phoneNewCooldown.value = phoneNewCooldown.value - 1
+        }
+      }, 1000)
+    } else {
+      ElMessage.success('验证码已发送')
+      phoneNewCooldown.value = 60
+      if (phoneNewTimer) { try { clearInterval(phoneNewTimer) } catch {} }
+      phoneNewTimer = setInterval(() => {
+        if (phoneNewCooldown.value <= 1) {
+          phoneNewCooldown.value = 0
+          try { clearInterval(phoneNewTimer) } catch {}
+          phoneNewTimer = null
+        } else {
+          phoneNewCooldown.value = phoneNewCooldown.value - 1
+        }
+      }, 1000)
+    }
+  }catch(e:any){ ElMessage.error(e?.message||'发送失败') } finally { phoneNewSending.value=false }
 }
 
 onMounted(() => { noti.preload(); noti.connect(); auth.fetchMeIfPossible() })
+onUnmounted(() => {
+  if (emailTimer) { try { clearInterval(emailTimer) } catch {} }
+  if (phoneOldTimer) { try { clearInterval(phoneOldTimer) } catch {} }
+  if (phoneNewTimer) { try { clearInterval(phoneNewTimer) } catch {} }
+})
 </script>
 
 <template>
@@ -324,21 +417,21 @@ onMounted(() => { noti.preload(); noti.connect(); auth.fetchMeIfPossible() })
                   <div style="display:flex;gap:8px;align-items:center;width:100%">
                     <el-input v-model="editModel.email" />
                     <el-input v-model="emailCode" placeholder="验证码" style="max-width:160px;" />
-                    <el-button :loading="emailSending" @click="sendEmailBindCode">发送验证码</el-button>
+                    <el-button :loading="emailSending" :disabled="emailSending || emailCooldown>0" @click="sendEmailBindCode">{{ emailCooldown>0 ? `重新发送(${emailCooldown}s)` : '发送验证码' }}</el-button>
                   </div>
                 </el-form-item>
-                <el-form-item label="旧手机号">
+                <el-form-item v-if="auth.user?.phone" label="旧手机号">
                   <div style="display:flex;gap:8px;align-items:center;width:100%">
                     <el-input :model-value="auth.user?.phone || ''" disabled />
                     <el-input v-model="phoneOldCode" placeholder="验证码" style="max-width:160px;" />
-                    <el-button :loading="phoneOldSending" @click="sendPhoneOldCode">发送验证码</el-button>
+                    <el-button :loading="phoneOldSending" :disabled="phoneOldSending || phoneOldCooldown>0" @click="sendPhoneOldCode">{{ phoneOldCooldown>0 ? `重新发送(${phoneOldCooldown}s)` : '发送验证码' }}</el-button>
                   </div>
                 </el-form-item>
-                <el-form-item label="新手机号">
+                <el-form-item :label="auth.user?.phone ? '新手机号' : '手机号'">
                   <div style="display:flex;gap:8px;align-items:center;width:100%">
                     <el-input v-model="editModel.phone" />
                     <el-input v-model="phoneNewCode" placeholder="验证码" style="max-width:160px;" />
-                    <el-button :loading="phoneNewSending" @click="sendPhoneNewCode">发送验证码</el-button>
+                    <el-button :loading="phoneNewSending" :disabled="phoneNewSending || phoneNewCooldown>0" @click="sendPhoneNewCode">{{ phoneNewCooldown>0 ? `重新发送(${phoneNewCooldown}s)` : '发送验证码' }}</el-button>
                   </div>
                 </el-form-item>
                 <div style="color:#999;">邮箱与手机号绑定均需要验证码，短信服务尚未启用时仅做界面预留</div>
