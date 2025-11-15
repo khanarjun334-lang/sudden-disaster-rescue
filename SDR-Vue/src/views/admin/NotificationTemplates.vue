@@ -10,6 +10,7 @@ const columns = [
   { key: 'code', label: '模板编码', width: 140 },
   { key: 'channel', label: '渠道', width: 120 },
   { key: 'title', label: '标题' },
+  { key: 'content_template', label: '内容模板' },
   { key: 'enabled', label: '启用', width: 90 },
   { key: 'created_at', label: '创建时间', width: 160 },
   { key: 'updated_at', label: '更新时间', width: 160 }
