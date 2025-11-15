@@ -28,11 +28,11 @@ public class SaTokenConfig {
                 // 过滤全部请求
                 .addInclude("/**")
                 // 放行登录注册与 OpenAPI 文档
-                .addExclude("/api/auth/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/doc.html", "/ws/**")
+                .addExclude("/api/auth/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/doc.html", "/ws/**", "/uploads/**", "/api/files/view/**")
                 // 鉴权：除放行路径外，要求已登录
                 .setAuth(obj -> {
                     SaRouter.match("/**")
-                            .notMatch("/api/auth/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/doc.html", "/ws/**")
+                            .notMatch("/api/auth/**", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html", "/doc.html", "/ws/**", "/uploads/**", "/api/files/view/**")
                             .check(r -> StpUtil.checkLogin());
                 })
                 // 统一异常响应，提示需要先登录
