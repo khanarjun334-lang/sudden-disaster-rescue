@@ -31,13 +31,13 @@ public class PushStrategyController {
     }
     @PostMapping("/create")
     @Operation(summary = "创建推送策略")
-    public Result<PushStrategy> create(@RequestBody @Valid PushStrategy entity) {
+    public Result<PushStrategy> create(@RequestBody PushStrategy entity) {
         if (entity == null) return Result.fail(400, "请求体不能为空");
         return Result.ok(service.create(entity));
     }
     @PutMapping("/update/{id}")
     @Operation(summary = "更新推送策略")
-    public Result<PushStrategy> update(@PathVariable @NotNull @Positive Long id, @RequestBody @Valid PushStrategy entity) {
+    public Result<PushStrategy> update(@PathVariable @NotNull @Positive Long id, @RequestBody PushStrategy entity) {
         if (entity == null) return Result.fail(400, "请求体不能为空");
         return service.update(id, entity).map(Result::ok).orElse(Result.fail(404, "推送策略不存在"));
     }
