@@ -8,4 +8,14 @@ public interface SmsProvider {
      * @param code 六位验证码
      */
     void sendCode(String countryCode, String phone, String code);
+
+    default void sendCodeScene(String scene, String countryCode, String phone, String code) {
+        sendCode(countryCode, phone, code);
+    }
+
+    default void sendTemplateMessage(String countryCode, String phone, String templateCode, java.util.Map<String, String> params) {
+    }
+
+    default void sendTemplateByAlias(String alias, String countryCode, String phone, java.util.Map<String, String> params) {
+    }
 }
