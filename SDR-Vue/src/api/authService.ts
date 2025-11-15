@@ -101,13 +101,13 @@ export async function registerAdminAndLogin(payload: {
 }
 
 export async function changePassword(oldPassword: string, newPassword: string): Promise<void> {
-  const resp = await http.post('/auth/password/change', { oldPassword, newPassword })
+  const resp = await http.post('/users/password/change', { oldPassword, newPassword })
   const result = resp.data as any
   ensureOk(result)
 }
 
-export async function sendSmsCode(phone: string, countryCode = '86'): Promise<{ success: boolean; code: number; message?: string }> {
-  const resp = await http.post('/auth/sms/send', { countryCode, phone })
+export async function sendSmsCode(phone: string, countryCode = '86', scene: 'login' | 'rebind' | 'notify' = 'login'): Promise<{ success: boolean; code: number; message?: string }> {
+  const resp = await http.post('/auth/sms/send', { countryCode, phone, scene })
   return resp.data as any
 }
 
@@ -119,6 +119,24 @@ export async function smsLogin(countryCode: string, phone: string, code: string)
   const token = bodyToken || headerToken
   if (token) localStorage.setItem('satoken', token)
   return { token, userId: payload?.userId }
+}
+
+export async function rebindPhone(oldCode: string, newCode: string, newPhone: string, countryCodeOld = '86', countryCodeNew = '86'): Promise<void> {
+  const resp = await http.post('/users/phone/rebind', { countryCodeOld, countryCodeNew, oldCode, newCode, newPhone })
+  const result = resp.data as any
+  ensureOk(result)
+}
+
+export async function bindPhone(countryCode: string, phone: string, code: string): Promise<void> {
+  const resp = await http.post('/users/phone/bind', { countryCode, phone, code })
+  const result = resp.data as any
+  ensureOk(result)
+}
+
+export async function resetPasswordBySms(countryCode: string, phone: string, code: string, newPassword: string): Promise<void> {
+  const resp = await http.post('/users/password/reset-by-sms', { countryCode, phone, code, newPassword })
+  const result = resp.data as any
+  ensureOk(result)
 }
 
 export async function sendEmailCode(email: string): Promise<{ success: boolean; code: number; message?: string }> {

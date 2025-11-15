@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 import { ElMessage } from 'element-plus'
-import { createAdmin, registerAdminAndLogin } from '../../api/authService'
+import { createAdmin, registerAdminAndLogin, sendSmsCode, smsLogin } from '../../api/authService'
 
 const route = useRoute()
 const router = useRouter()
@@ -23,6 +23,12 @@ const regPassword2 = ref('')
 const regNickname = ref('')
 const regPhone = ref('')
 const regEmail = ref('')
+
+const smsPhone = ref('')
+const smsCode = ref('')
+const smsSending = ref(false)
+const smsCooldown = ref(0)
+let smsTimer: any = null
 
 async function submit() {
   if (!username.value || !password.value) {
@@ -77,6 +83,61 @@ async function submitRegister() {
     loading.value = false
   }
 }
+
+async function sendCode() {
+  if (!smsPhone.value) { ElMessage.error('请输入手机号'); return }
+  smsSending.value = true
+  try {
+    const resp: any = await sendSmsCode(smsPhone.value, '86', 'login')
+    if (resp?.code === 503) {
+      ElMessage.info('短信功能未启用')
+    } else {
+      ElMessage.success('验证码已发送')
+      smsCooldown.value = 60
+      if (smsTimer) { try { clearInterval(smsTimer) } catch {} }
+      smsTimer = setInterval(() => {
+        if (smsCooldown.value <= 1) {
+          smsCooldown.value = 0
+          try { clearInterval(smsTimer) } catch {}
+          smsTimer = null
+        } else {
+          smsCooldown.value = smsCooldown.value - 1
+        }
+      }, 1000)
+    }
+  } catch (e: any) { ElMessage.error(e?.message || '发送失败') } finally { smsSending.value = false }
+}
+
+async function submitSmsLogin() {
+  if (!smsPhone.value || !smsCode.value) { ElMessage.error('请输入手机号和验证码'); return }
+  loading.value = true
+  try {
+    const { token, userId } = await smsLogin('86', smsPhone.value, smsCode.value)
+    if (!token) throw new Error('登录失败')
+    auth.setToken(token)
+    auth.setUserId(userId ?? null)
+    if (userId) {
+      const me = await auth.fetchMeById(userId)
+      const role = ((me as any)?.user_type ?? (me as any)?.userType)
+      if (role?.toString?.() !== '管理员') {
+        await auth.logout()
+        throw new Error('仅管理员可登录后台')
+      }
+    }
+    const redirect = (route.query.redirect as string) || '/admin/dashboard'
+    ElMessage.success('登录成功')
+    router.replace(redirect)
+  } catch (e: any) {
+    ElMessage.error(e?.message || '登录失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+onUnmounted(() => {
+  if (smsTimer) { try { clearInterval(smsTimer) } catch {} }
+  smsTimer = null
+})
 </script>
 
 <template>
@@ -96,6 +157,24 @@ async function submitRegister() {
               <el-button type="primary" @click="submit">登录</el-button>
             </el-form-item>
             <el-alert type="info" :closable="false" title="此后台仅限管理员访问" />
+          </el-form>
+        </el-tab-pane>
+        <el-tab-pane label="短信登录" name="sms">
+          <h2>管理员短信登录</h2>
+          <el-form label-width="90px">
+            <el-form-item label="手机号" required>
+              <el-input v-model="smsPhone" />
+            </el-form-item>
+            <el-form-item label="验证码" required>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <el-input v-model="smsCode" />
+                <el-button :loading="smsSending" :disabled="smsSending || smsCooldown>0" @click="sendCode">{{ smsCooldown>0 ? `重新发送(${smsCooldown}s)` : '发送验证码' }}</el-button>
+              </div>
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" @click="submitSmsLogin">登录</el-button>
+            </el-form-item>
+            <el-alert type="info" :closable="false" title="需绑定管理员手机号方可登录后台" />
           </el-form>
         </el-tab-pane>
         <el-tab-pane label="注册" name="register">
