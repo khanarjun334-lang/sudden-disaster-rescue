@@ -44,6 +44,12 @@ public class LocalStorageService {
         return url.replace("\\", "/");
     }
 
+    public Path resolve(String relative) {
+        String r = relative == null ? "" : relative.replace("\\", "/");
+        if (r.startsWith("/")) { r = r.substring(1); }
+        return getBaseDir().resolve(r);
+    }
+
     private Path getBaseDir() {
         Path p = Paths.get(uploadDir);
         if (!p.isAbsolute()) { p = Paths.get(System.getProperty("user.dir")).resolve(uploadDir); }
