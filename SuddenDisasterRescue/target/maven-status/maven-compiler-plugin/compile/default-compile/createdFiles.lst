@@ -27,6 +27,7 @@ com\niit\qgj\entity\Command$CommandBuilder.class
 com\niit\qgj\entity\TaskAssignment.class
 com\niit\qgj\config\CorsConfig.class
 com\niit\qgj\service\MessageRecordService.class
+com\niit\qgj\websocket\WsHandshakeLoggingInterceptor.class
 com\niit\qgj\service\CommandService.class
 com\niit\qgj\entity\TaskAssignment$TaskAssignmentBuilder.class
 com\niit\qgj\mapper\DisasterReportMapper.class
@@ -46,6 +47,7 @@ com\niit\qgj\common\PageResponse.class
 com\niit\qgj\entity\DisasterEventReport$DisasterEventReportBuilder.class
 com\niit\qgj\security\StpInterfaceImpl.class
 com\niit\qgj\dto\WxSession.class
+com\niit\qgj\websocket\NotificationWebSocketConfig.class
 com\niit\qgj\controller\DisasterEventController.class
 com\niit\qgj\controller\OauthAccountController.class
 com\niit\qgj\mapper\MessageTemplateMapper.class
@@ -90,13 +92,17 @@ com\niit\qgj\service\impl\DisasterEventServiceImpl.class
 com\niit\qgj\service\MessageTemplateService.class
 com\niit\qgj\dto\PasswordLoginRequest.class
 com\niit\qgj\entity\enums\AssignmentType.class
+com\niit\qgj\websocket\NotificationWebSocketHandler.class
 com\niit\qgj\entity\enums\CommandStatus.class
+com\niit\qgj\notify\NotificationEvent.class
 com\niit\qgj\service\TaskAssignmentService.class
 com\niit\qgj\service\OauthAccountService.class
 com\niit\qgj\dao\DisasterReportDao.class
 com\niit\qgj\entity\enums\MessageStatus.class
 com\niit\qgj\controller\TaskAssignmentController.class
+com\niit\qgj\notify\NotificationPublisher.class
 com\niit\qgj\dao\DisasterEventReportDao.class
+com\niit\qgj\notify\NotificationConsumer.class
 com\niit\qgj\controller\AuthController.class
 com\niit\qgj\mapper\DisasterEventReportMapper.class
 com\niit\qgj\common\GlobalExceptionHandler.class
@@ -109,6 +115,7 @@ com\niit\qgj\controller\CommandController.class
 com\niit\qgj\entity\DisasterReport.class
 com\niit\qgj\mapper\PushStrategyMapper.class
 com\niit\qgj\entity\enums\AssignmentStatus.class
+com\niit\qgj\config\RabbitMQConfig.class
 com\niit\qgj\entity\DisasterEventReport.class
 com\niit\qgj\dto\SmsLoginRequest.class
 com\niit\qgj\service\impl\OauthAccountServiceImpl.class
