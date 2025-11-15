@@ -1,5 +1,5 @@
-export type UserType = 'admin'
-export type UserStatus = 'active' | 'disabled' | 'pending'
+export type UserType = '管理员'
+export type UserStatus = '正常可用' | '已禁用' | '待审核待激活'
 
 export interface User {
   id: number

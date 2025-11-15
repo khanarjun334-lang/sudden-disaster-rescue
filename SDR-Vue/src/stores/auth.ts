@@ -12,7 +12,7 @@ export const useAuthStore = defineStore('auth', () => {
   // 兼容后端返回 userType（驼峰）与本地使用的 user_type（下划线）两种命名
   const isAdmin = computed(() => {
     const role = ((user.value as any)?.user_type ?? (user.value as any)?.userType)
-    return role?.toString?.().toLowerCase() === 'admin'
+    return role?.toString?.() === '管理员'
   })
 
   function setToken(t: string | null) {
@@ -43,7 +43,7 @@ export const useAuthStore = defineStore('auth', () => {
       throw new Error('登录成功但未获取到用户信息')
     }
     const role = ((me as any)?.user_type ?? (me as any)?.userType ?? res.role)
-    if (role?.toString?.().toLowerCase() !== 'admin') {
+    if (role?.toString?.() !== '管理员') {
       // 仅管理员可登录后台
       await logout()
       throw new Error('仅管理员可登录后台管理')

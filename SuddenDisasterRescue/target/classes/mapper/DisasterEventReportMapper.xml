@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.niit.qgj.mapper.DisasterEventReportMapper">
+
+    <resultMap id="DisasterEventReportMap" type="com.niit.qgj.entity.DisasterEventReport">
+        <id column="id" property="id"/>
+        <result column="created_at" property="createdAt"/>
+        <association property="event" javaType="com.niit.qgj.entity.DisasterEvent" column="event_id" select="com.niit.qgj.mapper.DisasterEventMapper.selectById"/>
+        <association property="report" javaType="com.niit.qgj.entity.DisasterReport" column="report_id" select="com.niit.qgj.mapper.DisasterReportMapper.selectById"/>
+    </resultMap>
+
+    <sql id="baseColumns">
+        id, event_id, report_id, created_at
+    </sql>
+
+    <select id="selectAll" resultMap="DisasterEventReportMap">
+        SELECT <include refid="baseColumns"/> FROM `disaster_event_report`
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectById" parameterType="long" resultMap="DisasterEventReportMap">
+        SELECT <include refid="baseColumns"/> FROM `disaster_event_report` WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.niit.qgj.entity.DisasterEventReport" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `disaster_event_report`
+        (event_id, report_id)
+        VALUES
+        (#{event.id}, #{report.id})
+    </insert>
+
+    <update id="update" parameterType="com.niit.qgj.entity.DisasterEventReport">
+        UPDATE `disaster_event_report`
+        SET
+          event_id = #{event.id},
+          report_id = #{report.id}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM `disaster_event_report` WHERE id = #{id}
+    </delete>
+
+    <select id="selectPage" resultMap="DisasterEventReportMap">
+        SELECT <include refid="baseColumns"/> FROM `disaster_event_report`
+        ORDER BY id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(1) FROM `disaster_event_report`
+    </select>
+
+</mapper>

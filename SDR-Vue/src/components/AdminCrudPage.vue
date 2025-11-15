@@ -239,9 +239,13 @@ async function submitForm(){
 
 async function removeRow(row: any){
   await ElMessageBox.confirm('确认删除该记录吗？', '提示', { type: 'warning' })
-  await props.service.delete(row[rowKey.value])
-  ElMessage.success('删除成功')
-  fetchList()
+  try {
+    await props.service.delete(row[rowKey.value])
+    ElMessage.success('删除成功')
+    fetchList()
+  } catch (e: any) {
+    ElMessage.error(e?.message ?? '删除失败')
+  }
 }
 
 // CSV 导出/导入

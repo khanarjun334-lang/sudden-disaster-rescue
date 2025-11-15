@@ -1,4 +1,5 @@
 import { http } from './http'
+import { ensureOk, parseList, parseData } from './payload'
 import type { OAuthAccount, OAuthAccountQueryParams } from '../types/oauth_account'
 import type { PagedResult } from '../types/user'
 
@@ -20,10 +21,9 @@ function fromServer(o: any): OAuthAccount {
 export async function listOAuthAccounts(params: OAuthAccountQueryParams){
   const resp = await http.get(`${base}/getAll`)
   const result = resp.data as any
-  const payload = result?.data ?? result
-  const list = (payload ?? []) as any[]
+  ensureOk(result)
+  const { list, total } = parseList(result)
   const items = list.map(fromServer)
-  const total = items.length
   return { items, total } as PagedResult<OAuthAccount>
 }
 export async function createOAuthAccount(payload: Partial<OAuthAccount>){
@@ -37,7 +37,8 @@ export async function createOAuthAccount(payload: Partial<OAuthAccount>){
   }
   const resp = await http.post(`${base}/create`, body)
   const result = resp.data as any
-  const data = result?.data ?? result
+  ensureOk(result)
+  const data = parseData(result)
   return fromServer(data)
 }
 export async function updateOAuthAccount(id: number, payload: Partial<OAuthAccount>){
@@ -51,11 +52,13 @@ export async function updateOAuthAccount(id: number, payload: Partial<OAuthAccou
   }
   const resp = await http.put(`${base}/update/${id}`, body)
   const result = resp.data as any
-  const data = result?.data ?? result
+  ensureOk(result)
+  const data = parseData(result)
   return fromServer(data)
 }
 export async function deleteOAuthAccount(id: number){
   const resp = await http.delete(`${base}/delete/${id}`)
   const result = resp.data as any
-  return result?.data ?? result
+  ensureOk(result)
+  return parseData(result)
 }

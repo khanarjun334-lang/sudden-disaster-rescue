@@ -34,15 +34,15 @@ public class StpInterfaceImpl implements StpInterface {
         }
         UserType ut = ou.get().getUserType();
         switch (ut) {
-            case ADMIN:
-                return java.util.Collections.singletonList("admin");
-            case TEAM_MEMBER:
-                return java.util.Collections.singletonList("team_member");
-            case VOLUNTEER:
-                return java.util.Collections.singletonList("volunteer");
-            case USER:
+            case 管理员:
+                return java.util.Collections.singletonList("管理员");
+            case 队伍成员:
+                return java.util.Collections.singletonList("队伍成员");
+            case 志愿者:
+                return java.util.Collections.singletonList("志愿者");
+            case 用户:
             default:
-                return java.util.Collections.singletonList("user");
+                return java.util.Collections.singletonList("用户");
         }
     }
 }

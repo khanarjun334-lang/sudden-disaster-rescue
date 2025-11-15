@@ -1,5 +1,5 @@
-export type TaskType = 'evacuation' | 'firefight' | 'medical' | 'traffic' | 'command'
-export type TaskStatus = 'created' | 'assigned' | 'in_progress' | 'completed' | 'cancelled'
+export type TaskType = '疏散转移' | '消防灭火' | '医疗救护' | '交通疏导' | '指挥协调'
+export type TaskStatus = '已创建待分派' | '已指派执行人' | '执行中' | '已完成' | '已取消'
 
 export interface Task {
   id: number

@@ -3,7 +3,7 @@ import AdminCrudPage from '../../components/AdminCrudPage.vue'
 import { listCommands, createCommand, updateCommand, deleteCommand } from '../../api/commandService'
 import type { Command, CommandStatus } from '../../types/command'
 
-const statusEnum: CommandStatus[] = ['issued','acknowledged','completed','cancelled']
+const statusEnum: CommandStatus[] = ['已下达','已确认接收','已执行完成','已撤回取消']
 
 const columns = [
   { key: 'id', label: 'ID', width: 80 },

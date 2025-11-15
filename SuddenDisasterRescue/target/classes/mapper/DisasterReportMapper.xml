@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.niit.qgj.mapper.DisasterReportMapper">
+
+    <resultMap id="DisasterReportMap" type="com.niit.qgj.entity.DisasterReport">
+        <id column="id" property="id"/>
+        <result column="template_code" property="templateCode"/>
+        <result column="title" property="title"/>
+        <result column="description" property="description"/>
+        <result column="level" property="level"/>
+        <result column="latitude" property="latitude"/>
+        <result column="longitude" property="longitude"/>
+        <result column="address" property="address"/>
+        <result column="media_urls" property="mediaUrls"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <association property="reporter" javaType="com.niit.qgj.entity.User" column="reporter_user_id" select="com.niit.qgj.mapper.UserMapper.selectById"/>
+    </resultMap>
+
+    <sql id="baseColumns">
+        id, reporter_user_id, template_code, title, description, level, latitude, longitude, address, media_urls, status, created_at, updated_at
+    </sql>
+
+    <select id="selectAll" resultMap="DisasterReportMap">
+        SELECT <include refid="baseColumns"/> FROM `disaster_report`
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectById" parameterType="long" resultMap="DisasterReportMap">
+        SELECT <include refid="baseColumns"/> FROM `disaster_report` WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.niit.qgj.entity.DisasterReport" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `disaster_report`
+        (reporter_user_id, template_code, title, description, level, latitude, longitude, address, media_urls, status)
+        VALUES
+        (#{reporter.id}, #{templateCode}, #{title}, #{description}, #{level}, #{latitude}, #{longitude}, #{address}, #{mediaUrls}, #{status})
+    </insert>
+
+    <update id="update" parameterType="com.niit.qgj.entity.DisasterReport">
+        UPDATE `disaster_report`
+        SET
+          reporter_user_id = #{reporter.id},
+          template_code = #{templateCode},
+          title = #{title},
+          description = #{description},
+          level = #{level},
+          latitude = #{latitude},
+          longitude = #{longitude},
+          address = #{address},
+          media_urls = #{mediaUrls},
+          status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM `disaster_report` WHERE id = #{id}
+    </delete>
+
+    <select id="selectPage" resultMap="DisasterReportMap">
+        SELECT <include refid="baseColumns"/> FROM `disaster_report`
+        ORDER BY id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(1) FROM `disaster_report`
+    </select>
+
+</mapper>

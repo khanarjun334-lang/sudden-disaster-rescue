@@ -1,4 +1,5 @@
 import { http } from './http'
+import { ensureOk, parseList, parseData } from './payload'
 import type { MessageRecord, MessageRecordQueryParams } from '../types/message_record'
 import type { PagedResult } from '../types/user'
 
@@ -25,10 +26,9 @@ function fromServer(m: any): MessageRecord {
 export async function listMessageRecords(params: MessageRecordQueryParams){
   const resp = await http.get(`${base}/getAll`)
   const result = resp.data as any
-  const payload = result?.data ?? result
-  const list = (payload ?? []) as any[]
+  ensureOk(result)
+  const { list, total } = parseList(result)
   const items = list.map(fromServer)
-  const total = items.length
   return { items, total } as PagedResult<MessageRecord>
 }
 export async function createMessageRecord(payload: Partial<MessageRecord>){
@@ -47,7 +47,8 @@ export async function createMessageRecord(payload: Partial<MessageRecord>){
   }
   const resp = await http.post(`${base}/create`, body)
   const result = resp.data as any
-  const data = result?.data ?? result
+  ensureOk(result)
+  const data = parseData(result)
   return fromServer(data)
 }
 export async function updateMessageRecord(id: number, payload: Partial<MessageRecord>){
@@ -66,11 +67,13 @@ export async function updateMessageRecord(id: number, payload: Partial<MessageRe
   }
   const resp = await http.put(`${base}/update/${id}`, body)
   const result = resp.data as any
-  const data = result?.data ?? result
+  ensureOk(result)
+  const data = parseData(result)
   return fromServer(data)
 }
 export async function deleteMessageRecord(id: number){
   const resp = await http.delete(`${base}/delete/${id}`)
   const result = resp.data as any
-  return result?.data ?? result
+  ensureOk(result)
+  return parseData(result)
 }

@@ -1,4 +1,4 @@
-export type EventStatus = 'open' | 'in_progress' | 'resolved' | 'closed'
+export type EventStatus = '已创建待处置' | '处置进行中' | '已处置完成待关闭' | '已关闭并归档'
 
 export interface DisasterEvent {
   id: number

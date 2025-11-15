@@ -4,9 +4,9 @@ import { listMessageRecords, createMessageRecord, updateMessageRecord, deleteMes
 import type { MessageRecord, AudienceType, MessageStatus } from '../../types/message_record'
 import type { MessageChannel } from '../../types/message_template'
 
-const channelEnum: MessageChannel[] = ['platform_notice','announcement','sms','email']
-const audienceEnum: AudienceType[] = ['USER','ROLE','ALL']
-const statusEnum: MessageStatus[] = ['pending','sent','delivered','failed']
+const channelEnum: MessageChannel[] = ['站内通知','平台公告','短信','电子邮件']
+const audienceEnum: AudienceType[] = ['指定用户','角色群体','全体用户']
+const statusEnum: MessageStatus[] = ['待发送','已发送','已送达','发送失败']
 
 const columns = [
   { key: 'id', label: 'ID', width: 80 },

@@ -1,0 +1,99 @@
+spring:
+  application:
+    name: sudden-disaster-rescue
+  datasource:
+    url: jdbc:mysql://localhost:3306/SuddenDisasterRescue?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+  messages:
+    basename: messages
+    encoding: UTF-8
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:jinq123}
+    database: ${REDIS_DATABASE:1}
+    timeout: 2000
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+        max-wait: -1ms
+
+mybatis:
+  mapper-locations: classpath*:mapper/*.xml
+  type-handlers-package: com.niit.qgj.typehandler
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+server:
+  port: 8080
+
+wechat:
+  mp:
+    app-id: ${WECHAT_MP_APPID:your-appid}
+    secret: ${WECHAT_MP_SECRET:your-secret}
+
+registration:
+  volunteer-code: ${VOLUNTEER_CODE:VOL-2025}
+  team-member-code: ${TEAM_CODE:TEAM-2025}
+  admin-create-key: ${ADMIN_CREATE_KEY:ADMIN-INIT-KEY}
+
+sms:
+  key-prefix: ${SMS_KEY_PREFIX:sms:code:}
+  ttl-seconds: ${SMS_TTL_SECONDS:300}
+  cooldown-seconds: ${SMS_COOLDOWN_SECONDS:60}
+  daily-limit: ${SMS_DAILY_LIMIT:10}
+
+features:
+  login:
+    sms-enabled: ${FEATURE_LOGIN_SMS_ENABLED:false}
+    wechat-enabled: ${FEATURE_LOGIN_WECHAT_ENABLED:false}
+  debug:
+    request-logging-enabled: ${FEATURE_DEBUG_REQUEST_LOGGING_ENABLED:true}
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 20MB
+
+storage:
+  upload-dir: uploads
+
+aliyun:
+  sms:
+    region-id: ${ALIYUN_SMS_REGION:cn-hangzhou}
+    access-key-id: ${ALIYUN_SMS_AK:}
+    access-key-secret: ${ALIYUN_SMS_SK:}
+    sign-name: ${ALIYUN_SMS_SIGN:}
+    template-code: ${ALIYUN_SMS_TEMPLATE:}
+    code-param-name: ${ALIYUN_SMS_CODE_PARAM_NAME:code}
+
+sa-token:
+  token-name: Authorization
+  is-read-cookie: false
+  is-read-head: true
+  is-read-body: true
+  token-prefix: Bearer
+  token-style: jwt
+  timeout: ${TOKEN_TIMEOUT_SECONDS:86400} # 1天
+  active-timeout: ${TOKEN_ACTIVITY_TIMEOUT_SECONDS:1800} # 30分钟无操作过期
+  is-last-activity-refresh: true # 开启自动续期
+  jwt-secret-key: ${JWT_SECRET_KEY:ChangeMeToAStrongSecret}
+
+logging:
+  level:
+    root: INFO
+    org.mybatis: TRACE
+    org.apache.ibatis: TRACE
+    com.niit.qgj.mapper: TRACE

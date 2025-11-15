@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.niit.qgj.mapper.DisasterEventMapper">
+
+    <resultMap id="DisasterEventMap" type="com.niit.qgj.entity.DisasterEvent">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="ai_level" property="aiLevel"/>
+        <result column="center_latitude" property="centerLatitude"/>
+        <result column="center_longitude" property="centerLongitude"/>
+        <result column="alert_radius_m" property="alertRadiusM"/>
+        <result column="intensity" property="intensity"/>
+        <result column="media_merged_urls" property="mediaMergedUrls"/>
+        <result column="verified_at" property="verifiedAt"/>
+        <result column="verify_source" property="verifySource"/>
+        <result column="status" property="status"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <association property="verifiedByUser" javaType="com.niit.qgj.entity.User" column="verified_by_user_id" select="com.niit.qgj.mapper.UserMapper.selectById"/>
+    </resultMap>
+
+    <sql id="baseColumns">
+        id, title, ai_level, center_latitude, center_longitude, alert_radius_m, intensity, media_merged_urls, verified_by_user_id, verified_at, verify_source, status, created_at, updated_at
+    </sql>
+
+    <select id="selectAll" resultMap="DisasterEventMap">
+        SELECT <include refid="baseColumns"/> FROM `disaster_event`
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectById" parameterType="long" resultMap="DisasterEventMap">
+        SELECT <include refid="baseColumns"/> FROM `disaster_event` WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.niit.qgj.entity.DisasterEvent" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `disaster_event`
+        (title, ai_level, center_latitude, center_longitude, alert_radius_m, intensity, media_merged_urls, verified_by_user_id, verified_at, verify_source, status)
+        VALUES
+        (#{title}, #{aiLevel}, #{centerLatitude}, #{centerLongitude}, #{alertRadiusM}, #{intensity}, #{mediaMergedUrls}, #{verifiedByUser.id}, #{verifiedAt}, #{verifySource}, #{status})
+    </insert>
+
+    <update id="update" parameterType="com.niit.qgj.entity.DisasterEvent">
+        UPDATE `disaster_event`
+        SET
+          title = #{title},
+          ai_level = #{aiLevel},
+          center_latitude = #{centerLatitude},
+          center_longitude = #{centerLongitude},
+          alert_radius_m = #{alertRadiusM},
+          intensity = #{intensity},
+          media_merged_urls = #{mediaMergedUrls},
+          verified_by_user_id = #{verifiedByUser.id},
+          verified_at = #{verifiedAt},
+          verify_source = #{verifySource},
+          status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM `disaster_event` WHERE id = #{id}
+    </delete>
+
+    <select id="selectPage" resultMap="DisasterEventMap">
+        SELECT <include refid="baseColumns"/> FROM `disaster_event`
+        ORDER BY id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(1) FROM `disaster_event`
+    </select>
+
+</mapper>

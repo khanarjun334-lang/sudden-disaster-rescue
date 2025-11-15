@@ -103,8 +103,8 @@ public class AuthController {
                     .phone(null)
                     .email(null)
                     .passwordHash(randomPass)
-                    .userType(UserType.USER)
-                    .status(UserStatus.ACTIVE)
+                    .userType(UserType.用户)
+                    .status(UserStatus.正常可用)
                     .build();
             userDao.insert(newUser);
             OauthAccount oa = OauthAccount.builder()
@@ -118,7 +118,7 @@ public class AuthController {
             loginUser = newUser;
         }
 
-        if (loginUser.getStatus() == UserStatus.DISABLED) {
+        if (loginUser.getStatus() == UserStatus.已禁用) {
             return Result.fail(403, msg(locale, "auth.user_disabled"));
         }
 
@@ -165,7 +165,7 @@ public class AuthController {
         User u;
         if (ou.isPresent()) {
             u = ou.get();
-            if (u.getStatus() == UserStatus.DISABLED) {
+            if (u.getStatus() == UserStatus.已禁用) {
                 return Result.fail(403, msg(locale, "auth.user_disabled"));
             }
         } else {
@@ -176,8 +176,8 @@ public class AuthController {
                     .phone(req.getCountryCode() + req.getPhone())
                     .email(null)
                     .passwordHash(passwordEncoder.encode(UUID.randomUUID().toString()))
-                    .userType(UserType.USER)
-                    .status(UserStatus.ACTIVE)
+                    .userType(UserType.用户)
+                    .status(UserStatus.正常可用)
                     .build();
             userDao.insert(newUser);
             u = newUser;
@@ -211,8 +211,8 @@ public class AuthController {
                 .phone(req.getPhone())
                 .email(req.getEmail())
                 .passwordHash(passwordEncoder.encode(req.getPassword()))
-                .userType(UserType.USER)
-                .status(UserStatus.ACTIVE)
+                .userType(UserType.用户)
+                .status(UserStatus.正常可用)
                 .build();
         userDao.insert(u);
         return Result.ok(u);
@@ -229,7 +229,7 @@ public class AuthController {
         if (!passwordEncoder.matches(req.getPassword(), u.getPasswordHash())) {
             return Result.fail(401, msg(locale, "密码错误"));
         }
-        if (u.getStatus() == UserStatus.DISABLED) {
+        if (u.getStatus() == UserStatus.已禁用) {
             return Result.fail(403, msg(locale, "账号被禁用、请联系管理员申诉"));
         }
         StpUtil.login(u.getId());
@@ -277,8 +277,8 @@ public class AuthController {
                 .phone(req.getPhone())
                 .email(req.getEmail())
                 .passwordHash(passwordEncoder.encode(req.getPassword()))
-                .userType(UserType.ADMIN)
-                .status(UserStatus.ACTIVE)
+                .userType(UserType.管理员)
+                .status(UserStatus.正常可用)
                 .build();
         userDao.insert(u);
         return Result.ok(u);
@@ -302,8 +302,8 @@ public class AuthController {
                 .phone(req.getPhone())
                 .email(req.getEmail())
                 .passwordHash(passwordEncoder.encode(req.getPassword()))
-                .userType(UserType.ADMIN)
-                .status(UserStatus.ACTIVE)
+                .userType(UserType.管理员)
+                .status(UserStatus.正常可用)
                 .build();
         userDao.insert(u);
 
@@ -331,7 +331,7 @@ public class AuthController {
         Optional<User> ou = userDao.findById(uid);
         if (!ou.isPresent()) return Result.fail(404, msg(locale, "用户名不存在"));
         User u = ou.get();
-        u.setUserType(UserType.VOLUNTEER);
+        u.setUserType(UserType.志愿者);
         userDao.update(u);
         return Result.ok();
     }
@@ -348,7 +348,7 @@ public class AuthController {
         Optional<User> ou = userDao.findById(uid);
         if (!ou.isPresent()) return Result.fail(404, msg(locale, "用户不存在"));
         User u = ou.get();
-        u.setUserType(UserType.TEAM_MEMBER);
+        u.setUserType(UserType.队伍成员);
         userDao.update(u);
         return Result.ok();
     }

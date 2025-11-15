@@ -18,6 +18,7 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.http.MediaType;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/users")
@@ -49,12 +50,26 @@ public class UserController {
     }
 
     @PutMapping("/update/{id}")
-    @Operation(summary = "更新用户")
-    public Result<User> update(@PathVariable @NotNull @Positive Long id, @RequestBody @Valid User user) {
-        if (user == null) {
+    @Operation(summary = "更新用户（支持部分字段）")
+    public Result<User> update(@PathVariable @NotNull @Positive Long id, @RequestBody Map<String, Object> patch) {
+        if (patch == null || patch.isEmpty()) {
             return Result.fail(400, "请求体不能为空");
         }
-        return service.update(id, user).map(Result::ok).orElse(Result.fail(404, "用户不存在"));
+        return service.get(id).map(u -> {
+            Object v;
+            if ((v = patch.get("username")) != null) u.setUsername(String.valueOf(v));
+            if ((v = patch.get("nickname")) != null) u.setNickname(String.valueOf(v));
+            if ((v = patch.get("phone")) != null) u.setPhone(String.valueOf(v));
+            if ((v = patch.get("email")) != null) u.setEmail(String.valueOf(v));
+            if ((v = patch.get("avatarUrl")) != null) u.setAvatarUrl(String.valueOf(v));
+            if ((v = patch.get("userType")) != null) {
+                try { u.setUserType(com.niit.qgj.entity.enums.UserType.valueOf(String.valueOf(v))); } catch (Exception ignored) {}
+            }
+            if ((v = patch.get("status")) != null) {
+                try { u.setStatus(com.niit.qgj.entity.enums.UserStatus.valueOf(String.valueOf(v))); } catch (Exception ignored) {}
+            }
+            return service.update(id, u).map(Result::ok).orElse(Result.fail(500, "更新失败"));
+        }).orElse(Result.fail(404, "用户不存在"));
     }
 
     @PostMapping(value = "/{id}/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

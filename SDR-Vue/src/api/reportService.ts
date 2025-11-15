@@ -1,4 +1,5 @@
 import { http } from './http'
+import { ensureOk, parseList, parseData } from './payload'
 import type { DisasterReport, DisasterReportQueryParams } from '../types/disaster_report'
 import type { PagedResult } from '../types/user'
 
@@ -25,10 +26,9 @@ function fromServer(r: any): DisasterReport {
 export async function listReports(params: DisasterReportQueryParams){
   const resp = await http.get(`${base}/getAll`)
   const result = resp.data as any
-  const payload = result?.data ?? result
-  const list = (payload ?? []) as any[]
+  ensureOk(result)
+  const { list, total } = parseList(result)
   const items = list.map(fromServer)
-  const total = items.length
   return { items, total } as PagedResult<DisasterReport>
 }
 export async function createReport(payload: Partial<DisasterReport>){
@@ -47,7 +47,8 @@ export async function createReport(payload: Partial<DisasterReport>){
   }
   const resp = await http.post(`${base}/create`, body)
   const result = resp.data as any
-  const data = result?.data ?? result
+  ensureOk(result)
+  const data = parseData(result)
   return fromServer(data)
 }
 export async function updateReport(id: number, payload: Partial<DisasterReport>){
@@ -66,11 +67,13 @@ export async function updateReport(id: number, payload: Partial<DisasterReport>)
   }
   const resp = await http.put(`${base}/update/${id}`, body)
   const result = resp.data as any
-  const data = result?.data ?? result
+  ensureOk(result)
+  const data = parseData(result)
   return fromServer(data)
 }
 export async function deleteReport(id: number){
   const resp = await http.delete(`${base}/delete/${id}`)
   const result = resp.data as any
-  return result?.data ?? result
+  ensureOk(result)
+  return parseData(result)
 }

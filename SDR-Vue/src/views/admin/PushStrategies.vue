@@ -4,7 +4,7 @@ import { listStrategies, createStrategy, updateStrategy, deleteStrategy } from '
 import type { PushStrategy } from '../../types/push_strategy'
 import type { MessageChannel } from '../../types/message_template'
 
-const channelEnum: MessageChannel[] = ['platform_notice','announcement','sms','email']
+const channelEnum: MessageChannel[] = ['站内通知','平台公告','短信','电子邮件']
 
 const columns = [
   { key: 'id', label: 'ID', width: 80 },

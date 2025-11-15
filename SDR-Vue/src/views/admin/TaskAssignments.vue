@@ -3,8 +3,8 @@ import AdminCrudPage from '../../components/AdminCrudPage.vue'
 import { listTaskAssignments, createTaskAssignment, updateTaskAssignment, deleteTaskAssignment } from '../../api/taskAssignmentService'
 import type { TaskAssignment, AssigneeType, TaskAssignmentStatus } from '../../types/task_assignment'
 
-const assigneeEnum: AssigneeType[] = ['volunteer','team','user']
-const statusEnum: TaskAssignmentStatus[] = ['assigned','accepted','rejected','in_progress','completed','cancelled']
+const assigneeEnum: AssigneeType[] = ['志愿者','救援队伍','系统用户']
+const statusEnum: TaskAssignmentStatus[] = ['已指派','已接受','已拒绝','执行中','已完成','已取消']
 
 const columns = [
   { key: 'id', label: 'ID', width: 80 },

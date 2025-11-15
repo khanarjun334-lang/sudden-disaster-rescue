@@ -1,11 +1,12 @@
 import http from './http'
+import { ensureOk, parseList, parseData } from './payload'
 import type { User, UserQueryParams, PagedResult } from '../types/user'
 
 export async function listUsers(params: UserQueryParams) {
   const resp = await http.get('/users/page', { params: { page: Math.max(0, (params.page ?? 1) - 1), size: params.pageSize } })
   const result = resp.data as any
-  const payload = result?.data ?? result
-  const list = (payload?.list ?? []) as any[]
+  ensureOk(result)
+  const { list, total } = parseList(result)
   const items: User[] = list.map((u) => ({
     id: u.id,
     username: u.username,
@@ -13,12 +14,11 @@ export async function listUsers(params: UserQueryParams) {
     phone: u.phone ?? null,
     email: u.email ?? null,
     avatar: u.avatarUrl ?? null,
-    user_type: (u.userType as any) ?? 'admin',
+    user_type: (u.userType as any) ?? '管理员',
     status: u.status,
     created_at: u.createdAt,
     updated_at: u.updatedAt
   }))
-  const total = payload?.total ?? items.length
   return { items, total }
 }
 
@@ -34,7 +34,8 @@ export async function createUser(payload: Partial<User>) {
   }
   const resp = await http.post('/users/create', body)
   const result = resp.data as any
-  const data = result?.data ?? result
+  ensureOk(result)
+  const data = parseData(result)
   const u = data || {}
   const mapped: User = {
     id: u.id,
@@ -43,7 +44,7 @@ export async function createUser(payload: Partial<User>) {
     phone: u.phone ?? null,
     email: u.email ?? null,
     avatar: u.avatarUrl ?? null,
-    user_type: (u.userType as any) ?? 'admin',
+    user_type: (u.userType as any) ?? '管理员',
     status: u.status,
     created_at: u.createdAt,
     updated_at: u.updatedAt
@@ -64,7 +65,8 @@ export async function updateUser(id: number, payload: Partial<User>) {
   }
   const resp = await http.put(`/users/update/${id}`, body)
   const result = resp.data as any
-  const data = result?.data ?? result
+  ensureOk(result)
+  const data = parseData(result)
   const u = data || {}
   const mapped: User = {
     id: u.id,
@@ -73,7 +75,7 @@ export async function updateUser(id: number, payload: Partial<User>) {
     phone: u.phone ?? null,
     email: u.email ?? null,
     avatar: u.avatarUrl ?? null,
-    user_type: (u.userType as any) ?? 'admin',
+    user_type: (u.userType as any) ?? '管理员',
     status: u.status,
     created_at: u.createdAt,
     updated_at: u.updatedAt
@@ -84,7 +86,8 @@ export async function updateUser(id: number, payload: Partial<User>) {
 export async function deleteUser(id: number) {
   const resp = await http.delete(`/users/delete/${id}`)
   const result = resp.data as any
-  return result?.data ?? result
+  ensureOk(result)
+  return parseData(result)
 }
 
 // 可选：后端批量导入端点

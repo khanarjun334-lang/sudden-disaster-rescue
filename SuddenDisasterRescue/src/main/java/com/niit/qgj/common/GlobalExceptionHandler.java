@@ -2,6 +2,7 @@ package com.niit.qgj.common;
 
 import javax.validation.ConstraintViolation;
 import javax.validation.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
@@ -57,6 +58,23 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public Result<?> handleHttpMessageNotReadable(HttpMessageNotReadableException ex) {
         return Result.fail(400, "请求体格式错误或缺失");
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public Result<?> handleDataIntegrity(DataIntegrityViolationException ex) {
+        return Result.fail(409, "存在外键引用或数据约束，无法执行操作");
+    }
+
+    @ExceptionHandler(java.sql.SQLIntegrityConstraintViolationException.class)
+    public Result<?> handleSqlIntegrity(java.sql.SQLIntegrityConstraintViolationException ex) {
+        return Result.fail(409, "违反数据库约束（唯一键/外键），操作被拒绝");
+    }
+
+    @ExceptionHandler(org.hibernate.exception.ConstraintViolationException.class)
+    public Result<?> handleHibernateConstraint(org.hibernate.exception.ConstraintViolationException ex) {
+        String name = ex.getConstraintName();
+        String msg = name != null ? ("违反数据库约束：" + name) : "违反数据库约束";
+        return Result.fail(409, msg);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)

@@ -1,4 +1,4 @@
-export type CommandStatus = 'issued' | 'acknowledged' | 'completed' | 'cancelled'
+export type CommandStatus = '已下达' | '已确认接收' | '已执行完成' | '已撤回取消'
 
 export interface Command {
   id: number

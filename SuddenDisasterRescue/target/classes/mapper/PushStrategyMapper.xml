@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.niit.qgj.mapper.PushStrategyMapper">
+
+    <resultMap id="PushStrategyMap" type="com.niit.qgj.entity.PushStrategy">
+        <id column="id" property="id"/>
+        <result column="role" property="role"/>
+        <result column="channel" property="channel"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <association property="user" javaType="com.niit.qgj.entity.User" column="user_id" select="com.niit.qgj.mapper.UserMapper.selectById"/>
+        <association property="template" javaType="com.niit.qgj.entity.MessageTemplate" column="template_id" select="com.niit.qgj.mapper.MessageTemplateMapper.selectById"/>
+    </resultMap>
+
+    <sql id="baseColumns">
+        id, role, user_id, template_id, channel, created_at, updated_at
+    </sql>
+
+    <select id="selectAll" resultMap="PushStrategyMap">
+        SELECT <include refid="baseColumns"/> FROM `push_strategy`
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectById" parameterType="long" resultMap="PushStrategyMap">
+        SELECT <include refid="baseColumns"/> FROM `push_strategy` WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.niit.qgj.entity.PushStrategy" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `push_strategy`
+        (role, user_id, template_id, channel)
+        VALUES
+        (#{role}, #{user.id}, #{template.id}, #{channel})
+    </insert>
+
+    <update id="update" parameterType="com.niit.qgj.entity.PushStrategy">
+        UPDATE `push_strategy`
+        SET
+          role = #{role},
+          user_id = #{user.id},
+          template_id = #{template.id},
+          channel = #{channel}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM `push_strategy` WHERE id = #{id}
+    </delete>
+
+    <select id="selectPage" resultMap="PushStrategyMap">
+        SELECT <include refid="baseColumns"/> FROM `push_strategy`
+        ORDER BY id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(1) FROM `push_strategy`
+    </select>
+
+</mapper>

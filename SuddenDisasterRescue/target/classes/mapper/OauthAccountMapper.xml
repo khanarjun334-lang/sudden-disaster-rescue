@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.niit.qgj.mapper.OauthAccountMapper">
+
+    <resultMap id="OauthAccountMap" type="com.niit.qgj.entity.OauthAccount">
+        <id column="id" property="id"/>
+        <result column="provider" property="provider"/>
+        <result column="open_id" property="openId"/>
+        <result column="union_id" property="unionId"/>
+        <result column="session_key" property="sessionKey"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <association property="user" javaType="com.niit.qgj.entity.User" column="user_id" select="com.niit.qgj.mapper.UserMapper.selectById"/>
+    </resultMap>
+
+    <sql id="baseColumns">
+        id, user_id, provider, open_id, union_id, session_key, created_at, updated_at
+    </sql>
+
+    <select id="selectAll" resultMap="OauthAccountMap">
+        SELECT <include refid="baseColumns"/> FROM `oauth_account`
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectById" parameterType="long" resultMap="OauthAccountMap">
+        SELECT <include refid="baseColumns"/> FROM `oauth_account` WHERE id = #{id}
+    </select>
+
+    <select id="selectByProviderAndOpenId" resultMap="OauthAccountMap">
+        SELECT <include refid="baseColumns"/> FROM `oauth_account`
+        WHERE provider = #{provider} AND open_id = #{openId}
+        LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="com.niit.qgj.entity.OauthAccount" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `oauth_account`
+        (user_id, provider, open_id, union_id, session_key)
+        VALUES
+        (#{user.id}, #{provider}, #{openId}, #{unionId}, #{sessionKey})
+    </insert>
+
+    <update id="update" parameterType="com.niit.qgj.entity.OauthAccount">
+        UPDATE `oauth_account`
+        SET
+          user_id = #{user.id},
+          provider = #{provider},
+          open_id = #{openId},
+          union_id = #{unionId},
+          session_key = #{sessionKey}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM `oauth_account` WHERE id = #{id}
+    </delete>
+
+    <select id="selectPage" resultMap="OauthAccountMap">
+        SELECT <include refid="baseColumns"/> FROM `oauth_account`
+        ORDER BY id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(1) FROM `oauth_account`
+    </select>
+
+</mapper>

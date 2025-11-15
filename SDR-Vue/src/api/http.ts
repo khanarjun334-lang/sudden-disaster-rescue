@@ -24,10 +24,6 @@ http.interceptors.request.use((config) => {
 http.interceptors.response.use(
   (resp) => resp,
   (err) => {
-    if (err?.response?.status === 401) {
-      // 未认证时可跳转登录页或提示
-      console.warn('Unauthorized - Sa-Token required')
-    }
     return Promise.reject(err)
   }
 )

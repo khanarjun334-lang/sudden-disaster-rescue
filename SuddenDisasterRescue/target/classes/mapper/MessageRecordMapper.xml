@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.niit.qgj.mapper.MessageRecordMapper">
+
+    <resultMap id="MessageRecordMap" type="com.niit.qgj.entity.MessageRecord">
+        <id column="id" property="id"/>
+        <result column="scene_code" property="sceneCode"/>
+        <result column="channel" property="channel"/>
+        <result column="title" property="title"/>
+        <result column="content" property="content"/>
+        <result column="audience_type" property="audienceType"/>
+        <result column="status" property="status"/>
+        <result column="trace_id" property="traceId"/>
+        <result column="sent_at" property="sentAt"/>
+        <result column="delivered_at" property="deliveredAt"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <association property="receiverUser" javaType="com.niit.qgj.entity.User" column="receiver_user_id" select="com.niit.qgj.mapper.UserMapper.selectById"/>
+    </resultMap>
+
+    <sql id="baseColumns">
+        id, scene_code, channel, title, content, audience_type, receiver_user_id, status, trace_id, sent_at, delivered_at, created_at, updated_at
+    </sql>
+
+    <select id="selectAll" resultMap="MessageRecordMap">
+        SELECT <include refid="baseColumns"/> FROM `message_record`
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectById" parameterType="long" resultMap="MessageRecordMap">
+        SELECT <include refid="baseColumns"/> FROM `message_record` WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.niit.qgj.entity.MessageRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `message_record`
+        (scene_code, channel, title, content, audience_type, receiver_user_id, status, trace_id, sent_at, delivered_at)
+        VALUES
+        (#{sceneCode}, #{channel}, #{title}, #{content}, #{audienceType}, #{receiverUser.id}, #{status}, #{traceId}, #{sentAt}, #{deliveredAt})
+    </insert>
+
+    <update id="update" parameterType="com.niit.qgj.entity.MessageRecord">
+        UPDATE `message_record`
+        SET
+          scene_code = #{sceneCode},
+          channel = #{channel},
+          title = #{title},
+          content = #{content},
+          audience_type = #{audienceType},
+          receiver_user_id = #{receiverUser.id},
+          status = #{status},
+          trace_id = #{traceId},
+          sent_at = #{sentAt},
+          delivered_at = #{deliveredAt}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM `message_record` WHERE id = #{id}
+    </delete>
+
+    <select id="selectPage" resultMap="MessageRecordMap">
+        SELECT <include refid="baseColumns"/> FROM `message_record`
+        ORDER BY id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(1) FROM `message_record`
+    </select>
+
+</mapper>

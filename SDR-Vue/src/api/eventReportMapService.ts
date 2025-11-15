@@ -1,4 +1,5 @@
 import { http } from './http'
+import { ensureOk, parseList, parseData } from './payload'
 import type { DisasterEventReportMap, DisasterEventReportQueryParams } from '../types/disaster_event_report'
 import type { PagedResult } from '../types/user'
 
@@ -16,10 +17,9 @@ function fromServer(m: any): DisasterEventReportMap {
 export async function listEventReportMap(params: DisasterEventReportQueryParams){
   const resp = await http.get(`${base}/getAll`)
   const result = resp.data as any
-  const payload = result?.data ?? result
-  const list = (payload ?? []) as any[]
+  ensureOk(result)
+  const { list, total } = parseList(result)
   const items = list.map(fromServer)
-  const total = items.length
   return { items, total } as PagedResult<DisasterEventReportMap>
 }
 export async function createEventReportMap(payload: Partial<DisasterEventReportMap>){
@@ -30,7 +30,8 @@ export async function createEventReportMap(payload: Partial<DisasterEventReportM
   }
   const resp = await http.post(`${base}/create`, body)
   const result = resp.data as any
-  const data = result?.data ?? result
+  ensureOk(result)
+  const data = parseData(result)
   return fromServer(data)
 }
 export async function updateEventReportMap(id: number, payload: Partial<DisasterEventReportMap>){
@@ -41,11 +42,13 @@ export async function updateEventReportMap(id: number, payload: Partial<Disaster
   }
   const resp = await http.put(`${base}/update/${id}`, body)
   const result = resp.data as any
-  const data = result?.data ?? result
+  ensureOk(result)
+  const data = parseData(result)
   return fromServer(data)
 }
 export async function deleteEventReportMap(id: number){
   const resp = await http.delete(`${base}/delete/${id}`)
   const result = resp.data as any
-  return result?.data ?? result
+  ensureOk(result)
+  return parseData(result)
 }

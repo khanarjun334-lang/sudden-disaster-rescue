@@ -1,5 +1,5 @@
-export type AssigneeType = 'volunteer' | 'team' | 'user'
-export type TaskAssignmentStatus = 'assigned' | 'accepted' | 'rejected' | 'in_progress' | 'completed' | 'cancelled'
+export type AssigneeType = '志愿者' | '救援队伍' | '系统用户'
+export type TaskAssignmentStatus = '已指派' | '已接受' | '已拒绝' | '执行中' | '已完成' | '已取消'
 
 export interface TaskAssignment {
   id: number

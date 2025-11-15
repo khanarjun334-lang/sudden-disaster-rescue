@@ -3,7 +3,7 @@ import AdminCrudPage from '../../components/AdminCrudPage.vue'
 import { listUsers, createUser, updateUser, deleteUser } from '../../api/userService'
 import type { User, UserStatus } from '../../types/user'
 
-const statuses: UserStatus[] = ['active', 'disabled', 'pending']
+const statuses: UserStatus[] = ['正常可用', '已禁用', '待审核待激活']
 
 const columns = [
   { key: 'id', label: 'id', width: 90 },
@@ -37,7 +37,7 @@ const service = {
 
 function transformPayload(payload: Record<string, any>, mode: 'create' | 'edit'){
   const out: Record<string, any> = { ...payload }
-  out.user_type = 'admin'
+  out.user_type = '管理员指挥员'
   return out
 }
 </script>

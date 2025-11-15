@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.niit.qgj.mapper.TaskAssignmentMapper">
+
+    <resultMap id="TaskAssignmentMap" type="com.niit.qgj.entity.TaskAssignment">
+        <id column="id" property="id"/>
+        <result column="assignee_type" property="assigneeType"/>
+        <result column="role_hint" property="roleHint"/>
+        <result column="status" property="status"/>
+        <result column="accepted_at" property="acceptedAt"/>
+        <result column="started_at" property="startedAt"/>
+        <result column="finished_at" property="finishedAt"/>
+        <result column="created_at" property="createdAt"/>
+        <association property="task" javaType="com.niit.qgj.entity.Task" column="task_id" select="com.niit.qgj.mapper.TaskMapper.selectById"/>
+        <association property="assigneeUser" javaType="com.niit.qgj.entity.User" column="assignee_user_id" select="com.niit.qgj.mapper.UserMapper.selectById"/>
+        <association property="assigneeTeam" javaType="com.niit.qgj.entity.Team" column="assignee_team_id" select="com.niit.qgj.mapper.TeamMapper.selectById"/>
+    </resultMap>
+
+    <sql id="baseColumns">
+        id, task_id, assignee_type, assignee_user_id, assignee_team_id, role_hint, status, accepted_at, started_at, finished_at, created_at
+    </sql>
+
+    <select id="selectAll" resultMap="TaskAssignmentMap">
+        SELECT <include refid="baseColumns"/> FROM `task_assignment`
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectById" parameterType="long" resultMap="TaskAssignmentMap">
+        SELECT <include refid="baseColumns"/> FROM `task_assignment` WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.niit.qgj.entity.TaskAssignment" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `task_assignment`
+        (task_id, assignee_type, assignee_user_id, assignee_team_id, role_hint, status, accepted_at, started_at, finished_at)
+        VALUES
+        (#{task.id}, #{assigneeType}, #{assigneeUser.id}, #{assigneeTeam.id}, #{roleHint}, #{status}, #{acceptedAt}, #{startedAt}, #{finishedAt})
+    </insert>
+
+    <update id="update" parameterType="com.niit.qgj.entity.TaskAssignment">
+        UPDATE `task_assignment`
+        SET
+          task_id = #{task.id},
+          assignee_type = #{assigneeType},
+          assignee_user_id = #{assigneeUser.id},
+          assignee_team_id = #{assigneeTeam.id},
+          role_hint = #{roleHint},
+          status = #{status},
+          accepted_at = #{acceptedAt},
+          started_at = #{startedAt},
+          finished_at = #{finishedAt}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM `task_assignment` WHERE id = #{id}
+    </delete>
+
+    <select id="selectPage" resultMap="TaskAssignmentMap">
+        SELECT <include refid="baseColumns"/> FROM `task_assignment`
+        ORDER BY id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(1) FROM `task_assignment`
+    </select>
+
+</mapper>

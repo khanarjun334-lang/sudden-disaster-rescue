@@ -3,8 +3,8 @@ import AdminCrudPage from '../../components/AdminCrudPage.vue'
 import { listTasks, createTask, updateTask, deleteTask } from '../../api/taskService'
 import type { Task, TaskType, TaskStatus } from '../../types/task'
 
-const typeEnum: TaskType[] = ['evacuation','firefight','medical','traffic','command']
-const statusEnum: TaskStatus[] = ['created','assigned','in_progress','completed','cancelled']
+const typeEnum: TaskType[] = ['疏散转移','消防灭火','医疗救护','交通疏导','指挥协调']
+const statusEnum: TaskStatus[] = ['已创建待分派','已指派执行人','执行中','已完成','已取消']
 
 const columns = [
   { key: 'id', label: 'ID', width: 80 },

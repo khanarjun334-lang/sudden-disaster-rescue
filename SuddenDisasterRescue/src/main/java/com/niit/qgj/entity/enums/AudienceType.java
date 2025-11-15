@@ -4,12 +4,9 @@ package com.niit.qgj.entity.enums;
  * 受众类型：USER|ROLE|ALL
  */
 public enum AudienceType {
-    /** 指定用户 */
-    USER("指定用户"),
-    /** 角色群体（如 ADMIN、RESCUER） */
-    ROLE("角色群体"),
-    /** 全体用户 */
-    ALL("全体用户");
+    指定用户("指定用户"),
+    角色群体("角色群体"),
+    全体用户("全体用户");
 
     private final String label;
 

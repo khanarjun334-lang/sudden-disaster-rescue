@@ -1,4 +1,5 @@
 import { http } from './http'
+import { ensureOk, parseList, parseData } from './payload'
 import type { Task, TaskQueryParams } from '../types/task'
 import type { PagedResult } from '../types/user'
 
@@ -22,10 +23,9 @@ function fromServer(t: any): Task {
 export async function listTasks(params: TaskQueryParams){
   const resp = await http.get(`${base}/getAll`)
   const result = resp.data as any
-  const payload = result?.data ?? result
-  const list = (payload ?? []) as any[]
+  ensureOk(result)
+  const { list, total } = parseList(result)
   const items = list.map(fromServer)
-  const total = items.length
   return { items, total } as PagedResult<Task>
 }
 export async function createTask(payload: Partial<Task>){

@@ -1,4 +1,5 @@
 import http from './http'
+import { ensureOk, parseData } from './payload'
 import type { User } from '../types/user'
 
 // 登录，解析后端统一 Result 包的 data 字段
@@ -24,7 +25,8 @@ export async function login(
 export async function getUserById(userId: number): Promise<User> {
   const resp = await http.get(`/users/getById/${userId}`)
   const result = resp.data as any
-  const u = result?.data ?? result
+  ensureOk(result)
+  const u = parseData(result)
   const mapped: User = {
     id: u.id,
     username: u.username,

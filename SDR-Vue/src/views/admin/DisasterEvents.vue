@@ -3,7 +3,7 @@ import AdminCrudPage from '../../components/AdminCrudPage.vue'
 import { listEvents, createEvent, updateEvent, deleteEvent } from '../../api/eventService'
 import type { DisasterEvent, EventStatus } from '../../types/disaster_event'
 
-const statusEnum: EventStatus[] = ['open', 'in_progress', 'resolved', 'closed']
+const statusEnum: EventStatus[] = ['已创建待处置', '处置进行中', '已处置完成待关闭', '已关闭并归档']
 
 const columns = [
   { key: 'id', label: 'ID', width: 80 },

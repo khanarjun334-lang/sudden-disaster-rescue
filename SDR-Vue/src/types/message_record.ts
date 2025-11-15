@@ -1,7 +1,7 @@
 import type { MessageChannel } from './message_template'
 
-export type AudienceType = 'USER' | 'ROLE' | 'ALL'
-export type MessageStatus = 'pending' | 'sent' | 'delivered' | 'failed'
+export type AudienceType = '指定用户' | '角色群体' | '全体用户'
+export type MessageStatus = '待发送' | '已发送' | '已送达' | '发送失败'
 
 export interface MessageRecord {
   id: number

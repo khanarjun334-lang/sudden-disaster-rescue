@@ -1,4 +1,5 @@
 import { http } from './http'
+import { ensureOk, parseList, parseData } from './payload'
 import type { Team, TeamQueryParams } from '../types/team'
 import type { PagedResult } from '../types/user'
 
@@ -18,10 +19,9 @@ function fromServer(t: any): Team {
 export async function listTeams(params: TeamQueryParams){
   const resp = await http.get(`${base}/getAll`)
   const result = resp.data as any
-  const payload = result?.data ?? result
-  const list = (payload ?? []) as any[]
+  ensureOk(result)
+  const { list, total } = parseList(result)
   const items = list.map(fromServer)
-  const total = items.length
   return { items, total } as PagedResult<Team>
 }
 export async function createTeam(payload: Partial<Team>){
@@ -34,7 +34,8 @@ export async function createTeam(payload: Partial<Team>){
   }
   const resp = await http.post(`${base}/create`, body)
   const result = resp.data as any
-  const data = result?.data ?? result
+  ensureOk(result)
+  const data = parseData(result)
   return fromServer(data)
 }
 export async function updateTeam(id: number, payload: Partial<Team>){
@@ -47,11 +48,13 @@ export async function updateTeam(id: number, payload: Partial<Team>){
   }
   const resp = await http.put(`${base}/update/${id}`, body)
   const result = resp.data as any
-  const data = result?.data ?? result
+  ensureOk(result)
+  const data = parseData(result)
   return fromServer(data)
 }
 export async function deleteTeam(id: number){
   const resp = await http.delete(`${base}/delete/${id}`)
   const result = resp.data as any
-  return result?.data ?? result
+  ensureOk(result)
+  return parseData(result)
 }
