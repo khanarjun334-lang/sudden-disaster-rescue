@@ -57,7 +57,7 @@ sms:
 
 features:
   login:
-    sms-enabled: ${FEATURE_LOGIN_SMS_ENABLED:false}
+    sms-enabled: ${FEATURE_LOGIN_SMS_ENABLED:true}
     wechat-enabled: ${FEATURE_LOGIN_WECHAT_ENABLED:false}
   debug:
     request-logging-enabled: ${FEATURE_DEBUG_REQUEST_LOGGING_ENABLED:true}
@@ -75,8 +75,12 @@ aliyun:
     region-id: ${ALIYUN_SMS_REGION:cn-hangzhou}
     access-key-id: YOUR_ALIYUN_ACCESS_KEY_ID
     access-key-secret: YOUR_ALIYUN_ACCESS_KEY_SECRET
-    sign-name: ${ALIYUN_SMS_SIGN:}
+    sign-name: ${ALIYUN_SMS_SIGN:北海锦诚科技}
     template-code: ${ALIYUN_SMS_TEMPLATE:}
+    templates:
+      login: ${ALIYUN_SMS_TEMPLATE_LOGIN:SMS_498245490}
+      rebind: ${ALIYUN_SMS_TEMPLATE_REBIND:SMS_498265474}
+      notify: ${ALIYUN_SMS_TEMPLATE_NOTIFY:SMS_498200464}
     code-param-name: ${ALIYUN_SMS_CODE_PARAM_NAME:code}
 
 sa-token:

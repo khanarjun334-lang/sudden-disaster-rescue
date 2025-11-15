@@ -146,7 +146,8 @@ public class AuthController {
         if (!smsCodeService.canSend(req.getCountryCode(), req.getPhone())) {
             return Result.fail(429, msg(locale, "auth.sms_too_frequent"));
         }
-        smsCodeService.sendCode(req.getCountryCode(), req.getPhone());
+        String scene = req.getScene() == null ? "login" : req.getScene();
+        smsCodeService.sendCode(req.getCountryCode(), req.getPhone(), scene);
         return Result.ok();
     }
 
@@ -191,6 +192,7 @@ public class AuthController {
         payload2.put("role", u.getUserType().name().toLowerCase());
         return Result.ok(payload2);
     }
+
 
     // ===================== 密码注册与登录 =====================
     @PostMapping("/password/register")
@@ -355,32 +357,5 @@ public class AuthController {
 
     private String msg(Locale locale, String code) {
         return messageSource.getMessage(code, null, code, locale);
-    }
-
-    @SaCheckLogin
-    @PostMapping("/password/change")
-    @Operation(summary = "修改密码（使用旧密码）")
-    public Result<Void> changePassword(@RequestBody Map<String, String> req) {
-        Locale locale = LocaleContextHolder.getLocale();
-        String oldPassword = req == null ? null : req.get("oldPassword");
-        String newPassword = req == null ? null : req.get("newPassword");
-        if (!StringUtils.hasText(oldPassword) || !StringUtils.hasText(newPassword)) {
-            return Result.fail(400, msg(locale, "缺少必要参数"));
-        }
-        if (newPassword.length() < 6) {
-            return Result.fail(400, msg(locale, "新密码长度至少6位"));
-        }
-        Long uid = cn.dev33.satoken.stp.StpUtil.getLoginIdAsLong();
-        Optional<User> ou = userDao.findById(uid);
-        if (!ou.isPresent()) {
-            return Result.fail(404, msg(locale, "用户不存在"));
-        }
-        User u = ou.get();
-        if (!passwordEncoder.matches(oldPassword, u.getPasswordHash())) {
-            return Result.fail(401, msg(locale, "旧密码错误"));
-        }
-        u.setPasswordHash(passwordEncoder.encode(newPassword));
-        userDao.update(u);
-        return Result.ok();
     }
 }

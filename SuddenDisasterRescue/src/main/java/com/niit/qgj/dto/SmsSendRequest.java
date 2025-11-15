@@ -13,4 +13,7 @@ public class SmsSendRequest {
     @NotBlank
     @Pattern(regexp = "^[0-9]{5,20}$")
     private String phone;
+
+    /** 使用场景：login|rebind|notify，可选，默认 login */
+    private String scene;
 }

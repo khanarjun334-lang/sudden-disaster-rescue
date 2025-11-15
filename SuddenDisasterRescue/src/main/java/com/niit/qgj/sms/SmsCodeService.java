@@ -57,6 +57,18 @@ public class SmsCodeService {
         incrementDailyCount(countryCode, phone);
     }
 
+    public void sendCode(String countryCode, String phone, String scene) {
+        if (!canSend(countryCode, phone)) { throw new IllegalStateException("sms.too_frequent"); }
+        String key = key(countryCode, phone);
+        String code = String.format("%06d", RANDOM.nextInt(1_000_000));
+        save(key, code, Duration.ofSeconds(ttlSeconds));
+        if (smsProvider != null) {
+            try { smsProvider.sendCodeScene(scene, countryCode, phone, code); } catch (Exception ignored) {}
+        }
+        markCooldown(countryCode, phone);
+        incrementDailyCount(countryCode, phone);
+    }
+
     public boolean verifyCode(String countryCode, String phone, String code) {
         String key = key(countryCode, phone);
         String saved = get(key);
