@@ -99,3 +99,33 @@ export async function registerAdminAndLogin(payload: {
   localStorage.setItem('satoken', token)
   return { token, userId: payloadData?.userId, role: payloadData?.role }
 }
+
+export async function changePassword(oldPassword: string, newPassword: string): Promise<void> {
+  const resp = await http.post('/auth/password/change', { oldPassword, newPassword })
+  const result = resp.data as any
+  ensureOk(result)
+}
+
+export async function sendSmsCode(phone: string, countryCode = '86'): Promise<{ success: boolean; code: number; message?: string }> {
+  const resp = await http.post('/auth/sms/send', { countryCode, phone })
+  return resp.data as any
+}
+
+export async function smsLogin(countryCode: string, phone: string, code: string): Promise<{ token?: string; userId?: number }> {
+  const resp = await http.post('/auth/sms/login', { countryCode, phone, code })
+  const payload = (resp.data as any)?.data || {}
+  const headerToken = (resp.headers as any)?.satoken || (resp.headers as any)?.authorization
+  const bodyToken = payload?.tokenValue || (resp.data as any)?.token || payload?.token
+  const token = bodyToken || headerToken
+  if (token) localStorage.setItem('satoken', token)
+  return { token, userId: payload?.userId }
+}
+
+export async function sendEmailCode(email: string): Promise<{ success: boolean; code: number; message?: string }> {
+  try {
+    const resp = await http.post('/auth/email/send', { email })
+    return resp.data as any
+  } catch (e: any) {
+    return { success: false, code: 503, message: 'email provider disabled' } as any
+  }
+}

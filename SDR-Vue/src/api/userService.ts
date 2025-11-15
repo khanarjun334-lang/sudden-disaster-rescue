@@ -83,6 +83,16 @@ export async function updateUser(id: number, payload: Partial<User>) {
   return mapped
 }
 
+export async function uploadUserAvatar(id: number, file: File): Promise<string> {
+  const fd = new FormData()
+  fd.append('file', file)
+  const resp = await http.post(`/users/${id}/avatar`, fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+  const result = resp.data as any
+  ensureOk(result)
+  const url = parseData(result) as string
+  return url
+}
+
 export async function deleteUser(id: number) {
   const resp = await http.delete(`/users/delete/${id}`)
   const result = resp.data as any
