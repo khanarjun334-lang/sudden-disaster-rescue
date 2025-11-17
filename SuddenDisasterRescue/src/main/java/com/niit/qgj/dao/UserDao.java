@@ -35,4 +35,8 @@ public class UserDao {
     public List<User> findPage(int offset, int size) { return mapper.selectPage(offset, size); }
 
     public long countAll() { return mapper.countAll(); }
+
+    public List<User> findAdmins() {
+        try { return mapper.selectAdmins(); } catch (Exception ignored) { return java.util.Collections.emptyList(); }
+    }
 }

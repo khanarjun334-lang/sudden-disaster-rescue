@@ -13,4 +13,9 @@ public interface DisasterEventMapper {
     int deleteById(@Param("id") Long id);
     List<DisasterEvent> selectPage(@Param("offset") int offset, @Param("limit") int limit);
     long countAll();
+    DisasterEvent selectNearbyByTitleRecent(@Param("title") String title,
+                                            @Param("latMin") java.math.BigDecimal latMin,
+                                            @Param("latMax") java.math.BigDecimal latMax,
+                                            @Param("lngMin") java.math.BigDecimal lngMin,
+                                            @Param("lngMax") java.math.BigDecimal lngMax);
 }

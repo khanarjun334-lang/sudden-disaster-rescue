@@ -17,4 +17,5 @@ public interface UserMapper {
     int deleteById(@Param("id") Long id);
     List<User> selectPage(@Param("offset") int offset, @Param("size") int size);
     long countAll();
+    List<User> selectAdmins();
 }

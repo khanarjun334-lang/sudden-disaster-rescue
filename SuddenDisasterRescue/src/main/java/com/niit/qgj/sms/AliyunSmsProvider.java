@@ -140,6 +140,8 @@ public class AliyunSmsProvider implements SmsProvider {
     private boolean sendByTemplateWithResult(String countryCode, String phone, String tmpl, java.util.Map<String, String> params) {
         if (!StringUtils.hasText(accessKeyId) || !StringUtils.hasText(accessKeySecret)
                 || !StringUtils.hasText(signName) || !StringUtils.hasText(tmpl)) {
+            log.warn("Aliyun SMS configuration incomplete: ak? {} sk? {} sign? {} tmpl? {}",
+                    StringUtils.hasText(accessKeyId), StringUtils.hasText(accessKeySecret), StringUtils.hasText(signName), StringUtils.hasText(tmpl));
             return false;
         }
         String destPhone = normalizeNumber(countryCode, phone);
@@ -147,29 +149,50 @@ public class AliyunSmsProvider implements SmsProvider {
             DefaultProfile profile = DefaultProfile.getProfile(regionId, accessKeyId, accessKeySecret);
             IAcsClient client = new DefaultAcsClient(profile);
 
-            CommonRequest request = new CommonRequest();
-            request.setMethod(MethodType.POST);
-            request.setDomain("dysmsapi.aliyuncs.com");
-            request.setVersion("2017-05-25");
-            request.setAction("SendSms");
-            request.putQueryParameter("RegionId", regionId);
-            request.putQueryParameter("PhoneNumbers", destPhone);
-            request.putQueryParameter("SignName", signName);
-            request.putQueryParameter("TemplateCode", tmpl);
             java.util.Map<String, String> safeParams = clampParams(params);
-            boolean isNotifyTmpl = tmpl != null && tmpl.equals(templateNotify);
-            if (safeParams != null && !safeParams.isEmpty() && (notifyHasVariables || !isNotifyTmpl)) {
+
+            CommonRequest request1 = new CommonRequest();
+            request1.setMethod(MethodType.POST);
+            request1.setDomain("dysmsapi.aliyuncs.com");
+            request1.setVersion("2017-05-25");
+            request1.setAction("SendSms");
+            request1.putQueryParameter("RegionId", regionId);
+            request1.putQueryParameter("PhoneNumbers", destPhone);
+            request1.putQueryParameter("SignName", signName);
+            request1.putQueryParameter("TemplateCode", tmpl);
+            if (safeParams != null && !safeParams.isEmpty()) {
                 String templateParam = toJson(safeParams);
-                request.putQueryParameter("TemplateParam", templateParam);
+                request1.putQueryParameter("TemplateParam", templateParam);
             }
 
-            CommonResponse response = client.getCommonResponse(request);
-            String data = response.getData();
-            if (data == null || !data.contains("\"Code\":\"OK\"")) {
-                log.warn("Aliyun SMS send failed: {}", data);
+            CommonResponse response1 = client.getCommonResponse(request1);
+            String data1 = response1.getData();
+            if (data1 != null && data1.contains("\"Code\":\"OK\"")) {
+                log.info("Aliyun SMS sent OK: tmpl={} phone={}", tmpl, destPhone);
+                return true;
+            }
+
+            boolean paramErr = data1 != null && (data1.contains("TEMPLATE_PARAMS_ILLEGAL") || data1.contains("TemplateParam") || data1.contains("PARAMS_ILLEGAL"));
+            if (paramErr) {
+                CommonRequest request2 = new CommonRequest();
+                request2.setMethod(MethodType.POST);
+                request2.setDomain("dysmsapi.aliyuncs.com");
+                request2.setVersion("2017-05-25");
+                request2.setAction("SendSms");
+                request2.putQueryParameter("RegionId", regionId);
+                request2.putQueryParameter("PhoneNumbers", destPhone);
+                request2.putQueryParameter("SignName", signName);
+                request2.putQueryParameter("TemplateCode", tmpl);
+                CommonResponse response2 = client.getCommonResponse(request2);
+                String data2 = response2.getData();
+                if (data2 != null && data2.contains("\"Code\":\"OK\"")) {
+                    return true;
+                }
+                log.warn("Aliyun SMS send failed: {}", data2);
                 return false;
             }
-            return true;
+            log.warn("Aliyun SMS send failed: {}", data1);
+            return false;
         } catch (Exception ignored) {
             log.warn("Aliyun SMS send exception", ignored);
             return false;
@@ -224,15 +247,18 @@ public class AliyunSmsProvider implements SmsProvider {
     }
 
     private String normalizeNumber(String cc, String phone) {
+        String raw = phone == null ? "" : phone.trim();
+        String digits = raw.replaceAll("\\D", "");
         if (StringUtils.hasText(cc)) {
             String c = cc.startsWith("+") ? cc.substring(1) : cc;
             if ("86".equals(c)) {
-                // 国内短信使用纯本地号码
-                return phone;
+                return digits;
             }
-            // 国际短信产品需要完整国际号码，这里简单拼接
-            return cc + phone;
+            return c + digits;
         }
-        return phone;
+        if (digits.startsWith("86") && digits.length() > 2) {
+            return digits.substring(2);
+        }
+        return digits;
     }
 }

@@ -9,7 +9,7 @@ export interface ColumnDef {
   width?: number
 }
 
-export type FieldType = 'string' | 'text' | 'number' | 'decimal' | 'datetime' | 'json' | 'enum' | 'boolean' | 'password'
+export type FieldType = 'string' | 'text' | 'number' | 'decimal' | 'datetime' | 'json' | 'enum' | 'boolean' | 'password' | 'upload'
 
 export interface FieldDef {
   key: string
@@ -173,9 +173,27 @@ const currentId = ref<number | null>(null)
 const formModel = reactive<Record<string, any>>({})
 const formRef = ref()
 
+// upload 字段：每个字段维护独立的 fileList
+const uploadLists = reactive<Record<string, any[]>>({})
+function getUploadList(key: string){ if (!uploadLists[key]) uploadLists[key] = []; return uploadLists[key] }
+
+function toUrlArray(v: any): string[] {
+  if (!v) return []
+  if (Array.isArray(v)) return v.filter(Boolean).map(String)
+  if (typeof v === 'string') {
+    const s = v.trim()
+    if (!s) return []
+    try { const j = JSON.parse(s); return Array.isArray(j) ? j.filter(Boolean).map(String) : [] } catch {}
+    return s.split(/[\s,\n]+/).filter(Boolean)
+  }
+  try { const j = JSON.parse(String(v)); return Array.isArray(j) ? j.filter(Boolean).map(String) : [] } catch {}
+  return []
+}
+
 function resetFormModel(){
   props.formSchema.forEach(f => {
     if (f.type === 'boolean') formModel[f.key] = false
+    else if (f.type === 'upload') { formModel[f.key] = []; uploadLists[f.key] = [] }
     else formModel[f.key] = ''
   })
 }
@@ -186,6 +204,13 @@ const formRules = computed(() => {
   props.formSchema.forEach((f) => {
     const r: any[] = []
     if (f.required) r.push({ required: true, message: `${f.label}为必填项`, trigger: 'blur' })
+    if (f.type === 'upload') {
+      r.push({ validator: (_: any, v: any, cb: any) => {
+        const arr = Array.isArray(v) ? v : toUrlArray(v)
+        if (f.required && (!arr || arr.length === 0)) return cb(new Error(`${f.label}至少上传一项`))
+        cb()
+      }, trigger: 'change' })
+    }
     if (f.type === 'number' || f.type === 'decimal') {
       r.push({ validator: (_: any, v: any, cb: any) => {
         if (v === '' || v === null || v === undefined) return cb()
@@ -208,6 +233,8 @@ function openCreate(){
   formMode.value = 'create'
   currentId.value = null
   resetFormModel()
+  // 初始化 upload 列表
+  props.formSchema.filter(f=>f.type==='upload').forEach(f=>{ uploadLists[f.key] = [] })
   formVisible.value = true
 }
 
@@ -216,6 +243,12 @@ function openEdit(row: any){
   currentId.value = row[rowKey.value] as number
   resetFormModel()
   Object.assign(formModel, row)
+  // 将已有的媒体字段转换为 fileList
+  props.formSchema.filter(f=>f.type==='upload').forEach(f=>{
+    const urls = toUrlArray((row as any)[f.key])
+    formModel[f.key] = urls
+    uploadLists[f.key] = urls.map((u, idx)=>({ name: `file_${idx+1}`, url: u }))
+  })
   formVisible.value = true
 }
 
@@ -235,6 +268,41 @@ async function submitForm(){
   } catch (e: any) {
     if (e?.message) ElMessage.error(e.message)
   }
+}
+
+// 自定义上传：调用后端 /api/files/upload，回写 URL 到对应字段
+import { http } from '../api/http'
+async function doUpload(file: File): Promise<string> {
+  const fd = new FormData()
+  fd.append('file', file)
+  const resp = await http.post('/files/upload', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+  const data = resp.data as any
+  if (data && typeof data === 'object' && 'success' in data) {
+    if (!data.success) throw new Error(data?.message || '上传失败')
+    return String(data.data)
+  }
+  return String(data)
+}
+async function onUploadRequest(opt: any, key: string){
+  try {
+    const url = await doUpload(opt.file as File)
+    const list = getUploadList(key)
+    list.push({ name: opt.file?.name || 'image', url })
+    const arr: string[] = Array.isArray(formModel[key]) ? formModel[key] : toUrlArray(formModel[key])
+    formModel[key] = [...arr, url]
+    opt.onSuccess?.(url)
+  } catch (e: any) {
+    opt.onError?.(e)
+    ElMessage.error(e?.message || '上传失败')
+  }
+}
+function onUploadRemove(file: any, key: string){
+  const list = getUploadList(key)
+  const url = file?.url
+  const idx = list.findIndex((x:any)=>x.url===url)
+  if (idx >= 0) list.splice(idx, 1)
+  const arr: string[] = Array.isArray(formModel[key]) ? formModel[key] : toUrlArray(formModel[key])
+  formModel[key] = arr.filter(u => u !== url)
 }
 
 async function removeRow(row: any){
@@ -347,30 +415,45 @@ fetchList()
       <el-form ref="formRef" :model="formModel" :rules="formRules" label-width="120px">
         <template v-for="f in formSchema" :key="f.key">
           <el-form-item :label="f.label" :prop="f.key">
-            <component :is="
-              f.type==='string'||f.type==='text'?'el-input':
-              f.type==='number'?'el-input-number':
-              f.type==='decimal'?'el-input':
-              f.type==='datetime'?'el-date-picker':
-              f.type==='json'?'el-input':
-              f.type==='enum'?'el-select':
-              f.type==='boolean'?'el-switch':'el-input'
-            "
-            v-model="formModel[f.key]"
-            :type="f.type==='text'?'textarea':(f.type==='password'?'password':'text')"
-            :rows="f.type==='text'?4:undefined"
-            :disabled="f.disabled"
-            :placeholder="`请输入${f.label}`"
-            :value-on-clear="''"
-            :min="f.type==='number'?0:undefined"
-            :max="undefined"
-            :controls="f.type==='number'"
-            :step="f.type==='number'?1:undefined"
-            :format="f.type==='datetime'?'YYYY-MM-DD HH:mm:ss':undefined"
-            :value-format="f.type==='datetime'?'YYYY-MM-DD HH:mm:ss':undefined"
-            >
-              <el-option v-if="f.type==='enum'" v-for="opt in (f.enum||[])" :key="opt" :label="opt" :value="opt" />
-            </component>
+            <template v-if="f.type==='upload'">
+              <el-upload
+                :file-list="uploadLists[f.key]"
+                list-type="picture-card"
+                :http-request="(opt:any)=>onUploadRequest(opt, f.key)"
+                :on-remove="(file:any)=>onUploadRemove(file, f.key)"
+                :auto-upload="true"
+                multiple
+                accept="image/*"
+              >
+                <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;">上传</div>
+              </el-upload>
+            </template>
+            <template v-else>
+              <component :is="
+                f.type==='string'||f.type==='text'?'el-input':
+                f.type==='number'?'el-input-number':
+                f.type==='decimal'?'el-input':
+                f.type==='datetime'?'el-date-picker':
+                f.type==='json'?'el-input':
+                f.type==='enum'?'el-select':
+                f.type==='boolean'?'el-switch':'el-input'
+              "
+              v-model="formModel[f.key]"
+              :type="f.type==='text'?'textarea':(f.type==='password'?'password':'text')"
+              :rows="f.type==='text'?4:undefined"
+              :disabled="f.disabled"
+              :placeholder="`请输入${f.label}`"
+              :value-on-clear="''"
+              :min="f.type==='number'?0:undefined"
+              :max="undefined"
+              :controls="f.type==='number'"
+              :step="f.type==='number'?1:undefined"
+              :format="f.type==='datetime'?'YYYY-MM-DD HH:mm:ss':undefined"
+              :value-format="f.type==='datetime'?'YYYY-MM-DD HH:mm:ss':undefined"
+              >
+                <el-option v-if="f.type==='enum'" v-for="opt in (f.enum||[])" :key="opt" :label="opt" :value="opt" />
+              </component>
+            </template>
           </el-form-item>
         </template>
       </el-form>

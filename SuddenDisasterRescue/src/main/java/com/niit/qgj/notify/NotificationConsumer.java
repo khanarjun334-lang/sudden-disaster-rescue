@@ -22,6 +22,7 @@ import java.util.stream.Collectors;
 
 @Service
 public class NotificationConsumer {
+
     private final MessageRecordDao recordDao;
     private final NotificationWebSocketHandler wsHandler;
     private final ObjectMapper mapper;
@@ -30,8 +31,20 @@ public class NotificationConsumer {
     private final com.niit.qgj.sms.SmsProvider smsProvider;
     private final com.niit.qgj.dao.MessageTemplateDao templateDao;
 
-    public NotificationConsumer(MessageRecordDao recordDao, NotificationWebSocketHandler wsHandler, ObjectMapper mapper, UserDao userDao, PushStrategyDao pushStrategyDao, com.niit.qgj.sms.SmsProvider smsProvider, com.niit.qgj.dao.MessageTemplateDao templateDao) {
-        this.recordDao = recordDao; this.wsHandler = wsHandler; this.mapper = mapper; this.userDao = userDao; this.pushStrategyDao = pushStrategyDao; this.smsProvider = smsProvider; this.templateDao = templateDao;
+    public NotificationConsumer(MessageRecordDao recordDao,
+                                NotificationWebSocketHandler wsHandler,
+                                ObjectMapper mapper,
+                                UserDao userDao,
+                                PushStrategyDao pushStrategyDao,
+                                com.niit.qgj.sms.SmsProvider smsProvider,
+                                com.niit.qgj.dao.MessageTemplateDao templateDao) {
+        this.recordDao = recordDao;
+        this.wsHandler = wsHandler;
+        this.mapper = mapper;
+        this.userDao = userDao;
+        this.pushStrategyDao = pushStrategyDao;
+        this.smsProvider = smsProvider;
+        this.templateDao = templateDao;
     }
 
     @RabbitListener(queues = com.niit.qgj.config.RabbitMQConfig.QUEUE)
@@ -57,7 +70,15 @@ public class NotificationConsumer {
                 String roleText = resolveRoleText(evt);
                 if (roleText != null && !roleText.isEmpty()) {
                     final String rt = roleText;
-                    candidates = userDao.findAll().stream().filter(u -> matchRole(u.getUserType(), rt)).collect(Collectors.toList());
+                    if (rt.contains("管理员")) {
+                        try {
+                            candidates = userDao.findAdmins();
+                        } catch (Exception ignored) {
+                            candidates = userDao.findAll().stream().filter(u -> matchRole(u.getUserType(), rt)).collect(Collectors.toList());
+                        }
+                    } else {
+                        candidates = userDao.findAll().stream().filter(u -> matchRole(u.getUserType(), rt)).collect(Collectors.toList());
+                    }
                 } else {
                     candidates = java.util.Collections.emptyList();
                 }
@@ -67,10 +88,16 @@ public class NotificationConsumer {
                 candidates = java.util.Collections.emptyList();
             }
 
+            org.slf4j.LoggerFactory.getLogger(NotificationConsumer.class)
+                    .info("通知消费候选用户数: {}", candidates!=null?candidates.size():0);
+
             List<User> targets = candidates.stream()
                     .filter(u -> u.getStatus() == UserStatus.正常可用)
                     .filter(u -> channelEligible(evt.channel, u))
                     .collect(Collectors.toList());
+
+            org.slf4j.LoggerFactory.getLogger(NotificationConsumer.class)
+                    .info("通知消费最终发送目标数: {} (channel={})", targets!=null?targets.size():0, evt.channel);
 
             if (!targets.isEmpty()) {
                 java.util.List<MessageRecord> batch = new java.util.ArrayList<>();
@@ -101,10 +128,17 @@ public class NotificationConsumer {
                 }
             } else {
                 MessageRecord mr = baseRecord(evt);
+                if (evt.channel == Channel.短信) {
+                    mr.setStatus(MessageStatus.发送失败);
+                }
                 mr.setTraceId(java.util.UUID.randomUUID().toString());
                 recordDao.insert(mr);
                 String payload = mapper.writeValueAsString(mr);
                 wsHandler.broadcast(payload);
+                if (evt.channel == Channel.短信) {
+                    org.slf4j.LoggerFactory.getLogger(NotificationConsumer.class)
+                            .warn("SMS跳过发送：无符合条件的目标用户（可能无管理员或无手机号）");
+                }
             }
         } catch (Exception ignored) {}
     }
@@ -169,17 +203,18 @@ public class NotificationConsumer {
         String cc = sp[0];
         String local = sp[1];
         String alias = resolveAlias(evt);
-        java.util.Map<String, String> params = new java.util.HashMap<>();
-        params.put("title", r.getTitle()==null?"":r.getTitle());
-        params.put("summary", buildSummary(r.getContent()));
-        params.put("content", buildContent(r.getTitle(), r.getContent()));
+        java.util.Map<String, String> params = java.util.Collections.emptyMap();
         boolean ok = false;
-        try { ok = smsProvider.sendTemplateByAliasWithResult(alias, cc, local, params); } catch (Exception ignored) { ok = false; }
+        try {
+            org.slf4j.LoggerFactory.getLogger(NotificationConsumer.class).info("SMS try send alias={} to={}#{}, record={}", alias, cc, local, r.getId());
+            ok = smsProvider.sendTemplateByAliasWithResult(alias, cc, local, params);
+        } catch (Exception ignored) { ok = false; }
         if (ok) {
             r.setStatus(MessageStatus.已发送);
             r.setSentAt(LocalDateTime.now());
         } else {
             r.setStatus(MessageStatus.发送失败);
+            org.slf4j.LoggerFactory.getLogger(NotificationConsumer.class).warn("SMS send failed alias={} to={}#{} record={}", alias, cc, local, r.getId());
         }
         recordDao.update(r);
     }

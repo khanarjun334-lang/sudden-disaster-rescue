@@ -32,6 +32,7 @@ export async function listReports(params: DisasterReportQueryParams){
   return { items, total } as PagedResult<DisasterReport>
 }
 export async function createReport(payload: Partial<DisasterReport>){
+  const media = Array.isArray(payload.media_urls) ? JSON.stringify(payload.media_urls) : payload.media_urls
   const body = {
     id: payload.id,
     reporter: payload.reporter_user_id ? { id: payload.reporter_user_id } : undefined,
@@ -42,7 +43,7 @@ export async function createReport(payload: Partial<DisasterReport>){
     latitude: payload.latitude,
     longitude: payload.longitude,
     address: payload.address,
-    mediaUrls: payload.media_urls,
+    mediaUrls: media,
     status: payload.status
   }
   const resp = await http.post(`${base}/create`, body)
@@ -52,6 +53,7 @@ export async function createReport(payload: Partial<DisasterReport>){
   return fromServer(data)
 }
 export async function updateReport(id: number, payload: Partial<DisasterReport>){
+  const media = Array.isArray(payload.media_urls) ? JSON.stringify(payload.media_urls) : payload.media_urls
   const body = {
     id,
     reporter: payload.reporter_user_id ? { id: payload.reporter_user_id } : undefined,
@@ -62,7 +64,7 @@ export async function updateReport(id: number, payload: Partial<DisasterReport>)
     latitude: payload.latitude,
     longitude: payload.longitude,
     address: payload.address,
-    mediaUrls: payload.media_urls,
+    mediaUrls: media,
     status: payload.status
   }
   const resp = await http.put(`${base}/update/${id}`, body)

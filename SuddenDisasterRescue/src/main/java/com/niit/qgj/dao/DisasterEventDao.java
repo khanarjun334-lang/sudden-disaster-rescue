@@ -27,4 +27,8 @@ public class DisasterEventDao {
     public List<DisasterEvent> findPage(int offset, int limit) { return mapper.selectPage(offset, limit); }
 
     public long countAll() { return mapper.countAll(); }
+
+    public Optional<DisasterEvent> findNearbyByTitleRecent(String title, java.math.BigDecimal latMin, java.math.BigDecimal latMax, java.math.BigDecimal lngMin, java.math.BigDecimal lngMax) {
+        return Optional.ofNullable(mapper.selectNearbyByTitleRecent(title, latMin, latMax, lngMin, lngMax));
+    }
 }

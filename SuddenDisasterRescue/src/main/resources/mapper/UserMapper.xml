@@ -82,4 +82,11 @@
         SELECT COUNT(1) FROM `user`
     </select>
 
+    <select id="selectAdmins" resultMap="UserMap">
+        SELECT <include refid="baseColumns"/>
+        FROM `user`
+        WHERE user_type IN ('admin','管理员')
+        ORDER BY id DESC
+    </select>
+
 </mapper>
