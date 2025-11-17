@@ -82,6 +82,12 @@ aliyun:
       rebind: ${ALIYUN_SMS_TEMPLATE_REBIND:SMS_498265474}
       notify: ${ALIYUN_SMS_TEMPLATE_NOTIFY:SMS_498200464}
     code-param-name: ${ALIYUN_SMS_CODE_PARAM_NAME:code}
+    param-max-length:
+      default: 0
+      title: 12
+      summary: 35
+      content: 35
+    notify-has-variables: ${ALIYUN_SMS_NOTIFY_HAS_VARIABLES:false}
 
 sa-token:
   token-name: Authorization

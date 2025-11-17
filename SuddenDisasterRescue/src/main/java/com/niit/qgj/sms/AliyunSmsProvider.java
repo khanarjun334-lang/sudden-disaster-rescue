@@ -48,6 +48,21 @@ public class AliyunSmsProvider implements SmsProvider {
     @Autowired(required = false)
     private Environment env;
 
+    @Value("${aliyun.sms.param-max-length.default:0}")
+    private int defaultParamMaxLength;
+
+    @Value("${aliyun.sms.param-max-length.content:35}")
+    private int contentParamMaxLength;
+
+    @Value("${aliyun.sms.param-max-length.title:12}")
+    private int titleParamMaxLength;
+
+    @Value("${aliyun.sms.param-max-length.summary:35}")
+    private int summaryParamMaxLength;
+
+    @Value("${aliyun.sms.notify-has-variables:false}")
+    private boolean notifyHasVariables;
+
     @Override
     public void sendCode(String countryCode, String phone, String code) {
         // 缺少配置则跳过发送（开发环境允许运行）
@@ -110,10 +125,22 @@ public class AliyunSmsProvider implements SmsProvider {
         sendByTemplate(countryCode, phone, tmpl, params);
     }
 
+    @Override
+    public boolean sendTemplateByAliasWithResult(String alias, String countryCode, String phone, java.util.Map<String, String> params) {
+        String a = alias == null ? "" : alias.trim();
+        String tm = env != null ? env.getProperty("aliyun.sms.templates." + a) : null;
+        String tmpl = StringUtils.hasText(tm) ? tm : templateNotify;
+        return sendByTemplateWithResult(countryCode, phone, tmpl, params);
+    }
+
     private void sendByTemplate(String countryCode, String phone, String tmpl, java.util.Map<String, String> params) {
+        sendByTemplateWithResult(countryCode, phone, tmpl, params);
+    }
+
+    private boolean sendByTemplateWithResult(String countryCode, String phone, String tmpl, java.util.Map<String, String> params) {
         if (!StringUtils.hasText(accessKeyId) || !StringUtils.hasText(accessKeySecret)
                 || !StringUtils.hasText(signName) || !StringUtils.hasText(tmpl)) {
-            return;
+            return false;
         }
         String destPhone = normalizeNumber(countryCode, phone);
         try {
@@ -129,16 +156,23 @@ public class AliyunSmsProvider implements SmsProvider {
             request.putQueryParameter("PhoneNumbers", destPhone);
             request.putQueryParameter("SignName", signName);
             request.putQueryParameter("TemplateCode", tmpl);
-            String templateParam = toJson(params);
-            request.putQueryParameter("TemplateParam", templateParam);
+            java.util.Map<String, String> safeParams = clampParams(params);
+            boolean isNotifyTmpl = tmpl != null && tmpl.equals(templateNotify);
+            if (safeParams != null && !safeParams.isEmpty() && (notifyHasVariables || !isNotifyTmpl)) {
+                String templateParam = toJson(safeParams);
+                request.putQueryParameter("TemplateParam", templateParam);
+            }
 
             CommonResponse response = client.getCommonResponse(request);
             String data = response.getData();
             if (data == null || !data.contains("\"Code\":\"OK\"")) {
                 log.warn("Aliyun SMS send failed: {}", data);
+                return false;
             }
+            return true;
         } catch (Exception ignored) {
             log.warn("Aliyun SMS send exception", ignored);
+            return false;
         }
     }
 
@@ -148,11 +182,45 @@ public class AliyunSmsProvider implements SmsProvider {
         boolean first = true;
         for (java.util.Map.Entry<String, String> e : m.entrySet()) {
             if (!first) sb.append(',');
-            sb.append('\"').append(e.getKey()).append('\"').append(':').append('\"').append(e.getValue()).append('\"');
+            sb.append('\"').append(e.getKey()).append('\"').append(':').append('\"').append(safe(e.getValue())).append('\"');
             first = false;
         }
         sb.append('}');
         return sb.toString();
+    }
+
+    private java.util.Map<String, String> clampParams(java.util.Map<String, String> src) {
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        if (src == null) return out;
+        for (java.util.Map.Entry<String, String> e : src.entrySet()) {
+            String k = e.getKey(); String v = e.getValue()==null?"":e.getValue();
+            int limit = resolveMaxLen(k);
+            if (limit > 0 && v.length() > limit) {
+                v = v.substring(0, limit);
+            }
+            out.put(k, v);
+        }
+        return out;
+    }
+
+    private int resolveMaxLen(String key) {
+        int limit = 0;
+        if (env != null) {
+            String p = env.getProperty("aliyun.sms.param-max-length." + key);
+            if (p != null && !p.isEmpty()) {
+                try { limit = Integer.parseInt(p); } catch (NumberFormatException ignored) {}
+            }
+        }
+        if (limit <= 0 && "content".equals(key)) limit = contentParamMaxLength;
+        if (limit <= 0 && "title".equals(key)) limit = titleParamMaxLength;
+        if (limit <= 0 && "summary".equals(key)) limit = summaryParamMaxLength;
+        if (limit <= 0) limit = defaultParamMaxLength;
+        return limit;
+    }
+
+    private String safe(String v) {
+        if (v == null) return "";
+        return v.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
     private String normalizeNumber(String cc, String phone) {

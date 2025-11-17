@@ -18,4 +18,9 @@ public interface SmsProvider {
 
     default void sendTemplateByAlias(String alias, String countryCode, String phone, java.util.Map<String, String> params) {
     }
+
+    default boolean sendTemplateByAliasWithResult(String alias, String countryCode, String phone, java.util.Map<String, String> params) {
+        sendTemplateByAlias(alias, countryCode, phone, params);
+        return false;
+    }
 }

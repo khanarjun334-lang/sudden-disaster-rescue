@@ -27,9 +27,11 @@ public class NotificationConsumer {
     private final ObjectMapper mapper;
     private final UserDao userDao;
     private final PushStrategyDao pushStrategyDao;
+    private final com.niit.qgj.sms.SmsProvider smsProvider;
+    private final com.niit.qgj.dao.MessageTemplateDao templateDao;
 
-    public NotificationConsumer(MessageRecordDao recordDao, NotificationWebSocketHandler wsHandler, ObjectMapper mapper, UserDao userDao, PushStrategyDao pushStrategyDao) {
-        this.recordDao = recordDao; this.wsHandler = wsHandler; this.mapper = mapper; this.userDao = userDao; this.pushStrategyDao = pushStrategyDao;
+    public NotificationConsumer(MessageRecordDao recordDao, NotificationWebSocketHandler wsHandler, ObjectMapper mapper, UserDao userDao, PushStrategyDao pushStrategyDao, com.niit.qgj.sms.SmsProvider smsProvider, com.niit.qgj.dao.MessageTemplateDao templateDao) {
+        this.recordDao = recordDao; this.wsHandler = wsHandler; this.mapper = mapper; this.userDao = userDao; this.pushStrategyDao = pushStrategyDao; this.smsProvider = smsProvider; this.templateDao = templateDao;
     }
 
     @RabbitListener(queues = com.niit.qgj.config.RabbitMQConfig.QUEUE)
@@ -44,6 +46,9 @@ public class NotificationConsumer {
                 recordDao.insert(mr);
                 String payload = mapper.writeValueAsString(mr);
                 wsHandler.sendToUser(evt.receiverUserId, payload);
+                if (evt.channel == Channel.短信) {
+                    userDao.findById(evt.receiverUserId).ifPresent(uu -> sendSmsForRecord(evt, uu, mr));
+                }
                 return;
             }
 
@@ -87,6 +92,11 @@ public class NotificationConsumer {
                     if (r != null) {
                         String payload = mapper.writeValueAsString(r);
                         wsHandler.sendToUser(uid, payload);
+                        if (evt.channel == Channel.短信) {
+                            for (User tu : targets) {
+                                if (tu.getId().equals(uid)) { sendSmsForRecord(evt, tu, r); break; }
+                            }
+                        }
                     }
                 }
             } else {
@@ -149,5 +159,61 @@ public class NotificationConsumer {
         if (r.contains("队伍成员") || r.contains("团队成员")) return ut == UserType.队伍成员;
         if (r.contains("用户")) return ut == UserType.用户;
         return false;
+    }
+
+    private void sendSmsForRecord(NotificationEvent evt, User u, MessageRecord r) {
+        if (smsProvider == null || u == null) return;
+        String phone = u.getPhone();
+        if (phone == null || phone.trim().isEmpty()) return;
+        String[] sp = splitPhone(phone);
+        String cc = sp[0];
+        String local = sp[1];
+        String alias = resolveAlias(evt);
+        java.util.Map<String, String> params = new java.util.HashMap<>();
+        params.put("title", r.getTitle()==null?"":r.getTitle());
+        params.put("summary", buildSummary(r.getContent()));
+        params.put("content", buildContent(r.getTitle(), r.getContent()));
+        boolean ok = false;
+        try { ok = smsProvider.sendTemplateByAliasWithResult(alias, cc, local, params); } catch (Exception ignored) { ok = false; }
+        if (ok) {
+            r.setStatus(MessageStatus.已发送);
+            r.setSentAt(LocalDateTime.now());
+        } else {
+            r.setStatus(MessageStatus.发送失败);
+        }
+        recordDao.update(r);
+    }
+
+    private String resolveAlias(NotificationEvent evt) {
+        if (evt.templateId != null && templateDao != null) {
+            try { return templateDao.findById(evt.templateId).map(com.niit.qgj.entity.MessageTemplate::getCode).orElse("notify"); } catch (Exception ignored) {}
+        }
+        return "notify";
+    }
+
+    private String buildContent(String title, String content) {
+        String t = title == null ? "" : title.trim();
+        String c = content == null ? "" : content.trim();
+        String s = t.isEmpty() ? c : (t + "：" + c);
+        int max = 120;
+        if (s.length() <= max) return s;
+        return s.substring(0, max);
+    }
+
+    private String buildSummary(String content) {
+        String c = content == null ? "" : content.trim();
+        int max = 120;
+        if (c.length() <= max) return c;
+        return c.substring(0, max);
+    }
+
+    private String[] splitPhone(String phone) {
+        String s = phone == null ? "" : phone.trim();
+        if (s.startsWith("+")) s = s.substring(1);
+        if (s.startsWith("0086")) return new String[]{"86", s.substring(4)};
+        if (s.startsWith("086")) return new String[]{"86", s.substring(3)};
+        if (s.startsWith("86") && s.length() > 2) return new String[]{"86", s.substring(2)};
+        if (s.length() == 11 && s.startsWith("1")) return new String[]{"86", s};
+        return new String[]{"", s};
     }
 }
