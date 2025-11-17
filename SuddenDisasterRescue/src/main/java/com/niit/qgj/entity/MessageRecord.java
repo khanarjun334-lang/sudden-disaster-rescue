@@ -100,6 +100,10 @@ public class MessageRecord {
     @Comment("送达时间")
     private LocalDateTime deliveredAt;
 
+    @Column(name = "is_deleted", nullable = false)
+    @Comment("是否已软删除")
+    private Boolean isDeleted = false;
+
     /** 创建时间 */
     @CreationTimestamp
     @Column(name = "created_at", nullable = false)

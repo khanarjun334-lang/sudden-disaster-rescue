@@ -11,4 +11,6 @@ public interface MessageRecordService {
     MessageRecord create(MessageRecord entity);
     Optional<MessageRecord> update(Long id, MessageRecord entity);
     boolean delete(Long id);
+    boolean markDelivered(Long id, Long operatorUserId, boolean admin);
+    int markAllDeliveredForUser(Long targetUserId, Long operatorUserId, boolean admin);
 }

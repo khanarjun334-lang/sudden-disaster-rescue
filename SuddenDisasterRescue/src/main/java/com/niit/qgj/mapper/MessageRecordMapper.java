@@ -13,4 +13,8 @@ public interface MessageRecordMapper {
     int deleteById(@Param("id") Long id);
     List<MessageRecord> selectPage(@Param("offset") int offset, @Param("limit") int limit);
     long countAll();
+    int insertBatch(@Param("list") java.util.List<MessageRecord> list);
+    java.util.List<MessageRecord> selectByTraceIds(@Param("traceIds") java.util.List<String> traceIds);
+    int markDeliveredById(@Param("id") Long id, @Param("userId") Long userId, @Param("ts") java.time.LocalDateTime ts);
+    int markAllDeliveredByUserId(@Param("userId") Long userId, @Param("ts") java.time.LocalDateTime ts);
 }

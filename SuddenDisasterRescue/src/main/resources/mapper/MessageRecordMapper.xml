@@ -13,19 +13,21 @@
         <result column="trace_id" property="traceId"/>
         <result column="sent_at" property="sentAt"/>
         <result column="delivered_at" property="deliveredAt"/>
+        <result column="is_deleted" property="isDeleted"/>
         <result column="created_at" property="createdAt"/>
         <result column="updated_at" property="updatedAt"/>
         <association property="receiverUser" javaType="com.niit.qgj.entity.User" column="receiver_user_id" select="com.niit.qgj.mapper.UserMapper.selectById"/>
     </resultMap>
 
     <sql id="baseColumns">
-        id, scene_code, channel, title, content, audience_type, receiver_user_id, status, trace_id, sent_at, delivered_at, created_at, updated_at
+        id, scene_code, channel, title, content, audience_type, receiver_user_id, status, trace_id, sent_at, delivered_at, is_deleted, created_at, updated_at
     </sql>
 
     <select id="selectAll" resultMap="MessageRecordMap">
         SELECT <include refid="baseColumns"/> FROM `message_record`
+        WHERE is_deleted = 0
         ORDER BY id DESC
-    </select>
+  </select>
 
     <select id="selectById" parameterType="long" resultMap="MessageRecordMap">
         SELECT <include refid="baseColumns"/> FROM `message_record` WHERE id = #{id}
@@ -33,9 +35,9 @@
 
     <insert id="insert" parameterType="com.niit.qgj.entity.MessageRecord" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO `message_record`
-        (scene_code, channel, title, content, audience_type, receiver_user_id, status, trace_id, sent_at, delivered_at)
+        (scene_code, channel, title, content, audience_type, receiver_user_id, status, trace_id, sent_at, delivered_at, is_deleted)
         VALUES
-        (#{sceneCode}, #{channel}, #{title}, #{content}, #{audienceType}, #{receiverUser.id}, #{status}, #{traceId}, #{sentAt}, #{deliveredAt})
+        (#{sceneCode}, #{channel}, #{title}, #{content}, #{audienceType}, #{receiverUser.id}, #{status}, #{traceId}, #{sentAt}, #{deliveredAt}, #{isDeleted})
     </insert>
 
     <update id="update" parameterType="com.niit.qgj.entity.MessageRecord">
@@ -50,7 +52,8 @@
           status = #{status},
           trace_id = #{traceId},
           sent_at = #{sentAt},
-          delivered_at = #{deliveredAt}
+          delivered_at = #{deliveredAt},
+          is_deleted = #{isDeleted}
         WHERE id = #{id}
     </update>
 
@@ -65,7 +68,43 @@
     </select>
 
     <select id="countAll" resultType="long">
-        SELECT COUNT(1) FROM `message_record`
+        SELECT COUNT(1) FROM `message_record` WHERE is_deleted = 0
     </select>
+
+    <insert id="insertBatch" parameterType="java.util.List">
+        INSERT INTO `message_record`
+        (scene_code, channel, title, content, audience_type, receiver_user_id, status, trace_id, sent_at, delivered_at, is_deleted)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.sceneCode}, #{item.channel}, #{item.title}, #{item.content}, #{item.audienceType}, #{item.receiverUser.id}, #{item.status}, #{item.traceId}, #{item.sentAt}, #{item.deliveredAt}, #{item.isDeleted})
+        </foreach>
+    </insert>
+
+  <select id="selectByTraceIds" resultMap="MessageRecordMap">
+    SELECT <include refid="baseColumns"/> FROM `message_record`
+    WHERE trace_id IN
+    <foreach collection="traceIds" item="tid" open="(" close=")" separator=",">#{tid}</foreach>
+    ORDER BY id DESC
+  </select>
+
+  <update id="markDeliveredById">
+    UPDATE `message_record`
+    SET status = '已送达', delivered_at = #{ts}
+    WHERE id = #{id}
+      AND is_deleted = 0
+      AND status != '已送达'
+    <if test="userId != null">
+      AND receiver_user_id = #{userId}
+    </if>
+  </update>
+
+  <update id="markAllDeliveredByUserId">
+    UPDATE `message_record`
+    SET status = '已送达', delivered_at = #{ts}
+    WHERE receiver_user_id = #{userId}
+      AND is_deleted = 0
+      AND status != '已送达'
+      AND channel = '站内通知'
+  </update>
 
 </mapper>

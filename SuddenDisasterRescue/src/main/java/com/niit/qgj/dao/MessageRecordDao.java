@@ -27,4 +27,9 @@ public class MessageRecordDao {
     public List<MessageRecord> findPage(int offset, int limit) { return mapper.selectPage(offset, limit); }
 
     public long countAll() { return mapper.countAll(); }
+
+    public int insertBatch(java.util.List<MessageRecord> list) { return mapper.insertBatch(list); }
+    public java.util.List<MessageRecord> findByTraceIds(java.util.List<String> traceIds) { return mapper.selectByTraceIds(traceIds); }
+    public int markDeliveredById(Long id, Long userId, java.time.LocalDateTime ts) { return mapper.markDeliveredById(id, userId, ts); }
+    public int markAllDeliveredByUserId(Long userId, java.time.LocalDateTime ts) { return mapper.markAllDeliveredByUserId(userId, ts); }
 }
