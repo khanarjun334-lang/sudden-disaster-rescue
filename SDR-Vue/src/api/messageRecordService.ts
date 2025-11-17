@@ -18,6 +18,7 @@ function fromServer(m: any): MessageRecord {
     trace_id: m.traceId ?? null,
     sent_at: m.sentAt ?? null,
     delivered_at: m.deliveredAt ?? null,
+    is_deleted: m.isDeleted ? 1 : 0,
     created_at: m.createdAt,
     updated_at: m.updatedAt
   }
@@ -63,7 +64,8 @@ export async function updateMessageRecord(id: number, payload: Partial<MessageRe
     status: payload.status,
     traceId: payload.trace_id,
     sentAt: payload.sent_at,
-    deliveredAt: payload.delivered_at
+    deliveredAt: payload.delivered_at,
+    isDeleted: payload.is_deleted ? true : false
   }
   const resp = await http.put(`${base}/update/${id}`, body)
   const result = resp.data as any
@@ -73,6 +75,25 @@ export async function updateMessageRecord(id: number, payload: Partial<MessageRe
 }
 export async function deleteMessageRecord(id: number){
   const resp = await http.delete(`${base}/delete/${id}`)
+  const result = resp.data as any
+  ensureOk(result)
+  return parseData(result)
+}
+
+export async function markDeliveredMessageRecord(id: number){
+  const resp = await http.post(`${base}/status/delivered/${id}`)
+  const result = resp.data as any
+  ensureOk(result)
+}
+
+export async function softDeleteMessageRecord(id: number){
+  const resp = await http.post(`${base}/soft-delete/${id}`)
+  const result = resp.data as any
+  ensureOk(result)
+}
+
+export async function markAllDeliveredMy(){
+  const resp = await http.post(`${base}/status/mark-all-delivered`)
   const result = resp.data as any
   ensureOk(result)
   return parseData(result)

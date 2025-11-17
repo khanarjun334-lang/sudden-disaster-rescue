@@ -18,7 +18,6 @@ const optionsLoading = ref(false)
 
 onMounted(async () => {
   optionsLoading.value = true
-  ElMessage.info('正在加载用户与模板选项…')
   try {
     const respUsers = await listUsers({ page: 1, pageSize: 1000 })
     users.value = respUsers.items

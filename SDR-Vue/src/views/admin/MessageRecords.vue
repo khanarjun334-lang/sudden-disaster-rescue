@@ -18,6 +18,7 @@ const columns = [
   { key: 'status', label: '状态', width: 110 },
   { key: 'sent_at', label: '发送时间', width: 160 },
   { key: 'delivered_at', label: '送达时间', width: 160 },
+  { key: 'is_deleted', label: '是否删除', width: 100 },
   { key: 'created_at', label: '创建时间', width: 160 },
   { key: 'updated_at', label: '更新时间', width: 160 }
 ]

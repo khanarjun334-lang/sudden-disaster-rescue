@@ -15,6 +15,7 @@ export interface MessageRecord {
   trace_id: string | null
   sent_at: string | null
   delivered_at: string | null
+  is_deleted: number
   created_at: string
   updated_at: string
 }

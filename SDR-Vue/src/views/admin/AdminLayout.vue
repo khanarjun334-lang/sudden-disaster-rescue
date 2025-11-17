@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { ref, onMounted, computed, watch, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationsStore } from '@/stores/notifications'
 import type { NotificationItem } from '@/stores/notifications'
 import { Bell } from '@element-plus/icons-vue'
-import { DataBoard, User, MapLocation, Edit, UserFilled, List, Promotion, Document, Setting, Message, Fold, Expand, Link, ArrowDown } from '@element-plus/icons-vue'
+import { DataBoard, User, MapLocation, Edit, UserFilled, List, Promotion, Document, Setting, Message, Fold, Expand, Link, ArrowDown, Delete } from '@element-plus/icons-vue'
 import { changePassword, sendSmsCode, sendEmailCode, rebindPhone, resetPasswordBySms, bindPhone } from '@/api/authService'
 import { uploadUserAvatar, updateUser } from '@/api/userService'
 import type { UploadRequestOptions } from 'element-plus'
@@ -26,6 +26,21 @@ async function doLogout() {
 const viewerOpen = ref(false)
 const selected = ref<NotificationItem | null>(null)
 function openViewer(n: NotificationItem) { selected.value = n; viewerOpen.value = true; noti.markRead(n.id) }
+async function deleteNotification(n: NotificationItem) {
+  try {
+    await ElMessageBox.confirm('确定删除该通知吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+  } catch {
+    return
+  }
+  try {
+    await noti.softDelete(n.id)
+    ElMessage.success('已删除')
+  } catch {}
+}
 
 const profileOpen = ref(false)
 const profileEdit = ref(false)
@@ -349,7 +364,10 @@ onUnmounted(() => {
                 <el-dropdown-item v-if="!noti.items.length">暂无通知</el-dropdown-item>
                 <el-dropdown-item v-for="n in noti.items" :key="n.id" @click="openViewer(n)">
                   <div class="noti-item">
-                    <div class="noti-title">{{ n.title }}</div>
+                    <div class="noti-title" :style="{ fontWeight: n.read ? 'normal' : '600' }">{{ n.title }}</div>
+                    <el-button link type="danger" @click.stop="deleteNotification(n)">
+                      <el-icon><Delete /></el-icon>
+                    </el-button>
                   </div>
                 </el-dropdown-item>
                 <el-dropdown-item divided @click="noti.markAllRead()">全部已读</el-dropdown-item>
@@ -434,7 +452,6 @@ onUnmounted(() => {
                     <el-button :loading="phoneNewSending" :disabled="phoneNewSending || phoneNewCooldown>0" @click="sendPhoneNewCode">{{ phoneNewCooldown>0 ? `重新发送(${phoneNewCooldown}s)` : '发送验证码' }}</el-button>
                   </div>
                 </el-form-item>
-                <div style="color:#999;">邮箱与手机号绑定均需要验证码，短信服务尚未启用时仅做界面预留</div>
               </el-form>
             </div>
           </div>
@@ -467,7 +484,6 @@ onUnmounted(() => {
               </el-form>
             </el-tab-pane>
             <el-tab-pane label="短信验证重置" name="bySms">
-              <div style="margin-bottom:8px;color:#999;">短信业务备案中，流程已预留</div>
               <el-form label-width="100px">
                 <el-form-item label="手机号" required>
                   <el-input v-model="smsPhone" />
@@ -504,7 +520,6 @@ onUnmounted(() => {
 .brand-text { white-space: nowrap; }
 .collapse-btn { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }
 .menu { border-right: none; background: #f7f9fc; }
-/* 菜单项居中与高亮 */
 :deep(.el-menu-item) { display: flex; align-items: center; justify-content: center; gap: 8px; }
 :deep(.el-menu-item .el-icon) { margin: 0; }
 :deep(.el-menu-item.is-active) { background-color: #eaf2ff; color: #409EFF; }
@@ -516,8 +531,8 @@ onUnmounted(() => {
 .user-entry:hover { background: #eef2f7; }
 .user-name { font-weight: 500; }
 .noti-menu { width: 320px; max-height: 400px; overflow: auto; }
-.noti-item { display: flex; flex-direction: column; }
-.noti-title { font-weight: 600; }
+.noti-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+.noti-title { font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .noti-dialog-content { display: flex; flex-direction: column; gap: 8px; }
 .noti-dialog-title { font-weight: 600; font-size: 16px; }
 .noti-dialog-body { color: #333; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
@@ -528,6 +543,5 @@ onUnmounted(() => {
 .profile-row { display:flex; align-items:center; gap:12px; }
 .profile-row span { color:#666; width:72px; }
 .profile-row b { color:#333; }
-/* 移除 Element Plus 默认的容器内边距 */
 :deep(.el-aside), :deep(.el-header), :deep(.el-main) { padding: 0 !important; }
 </style>

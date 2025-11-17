@@ -231,6 +231,7 @@ CREATE TABLE IF NOT EXISTS `message_record` (
   `trace_id` VARCHAR(64) DEFAULT NULL COMMENT '调用链追踪ID（用于排障）',
   `sent_at` DATETIME(6) DEFAULT NULL COMMENT '发送时间',
   `delivered_at` DATETIME(6) DEFAULT NULL COMMENT '送达时间',
+  `is_deleted` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否已软删除',
   `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间',
   `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '更新时间',
   PRIMARY KEY (`id`),
@@ -239,3 +240,84 @@ CREATE TABLE IF NOT EXISTS `message_record` (
   KEY `idx_record_receiver_user` (`receiver_user_id`),
   CONSTRAINT `fk_record_user` FOREIGN KEY (`receiver_user_id`) REFERENCES `user` (`id`) ON DELETE SET NULL ON UPDATE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='通知记录表（日志）';
+
+-- 测试数据插入脚本
+-- =========================
+-- 插入用户数据（基础表，创建3个用户：普通用户、志愿者、管理员）
+-- =========================
+INSERT INTO `user` (`id`, `username`, `nickname`, `phone`, `email`, `avatar_url`, `password_hash`, `user_type`, `status`, `created_at`, `updated_at`) VALUES
+(1, 'admin_user', '管理员小王', '13800138000', 'admin@example.com', 'https://example.com/avatar/admin.jpg', 'hashed_password_123456', 'admin', 'active', '2025-11-01 10:00:00.000000', '2025-11-01 10:00:00.000000'),
+(2, 'volunteer_li', '志愿者小李', '13900139000', 'li@example.com', 'https://example.com/avatar/li.jpg', 'hashed_password_abcdef', 'volunteer', 'active', '2025-11-02 11:00:00.000000', '2025-11-02 11:00:00.000000'),
+(3, 'user_zhang', '普通用户小张', '13700137000', 'zhang@example.com', 'https://example.com/avatar/zhang.jpg', 'hashed_password_789012', 'user', 'active', '2025-11-03 12:00:00.000000', '2025-11-03 12:00:00.000000');
+
+-- =========================
+-- 插入OAuth账户数据（关联用户ID=2）
+-- =========================
+INSERT INTO `oauth_account` (`id`, `user_id`, `provider`, `open_id`, `union_id`, `session_key`, `created_at`, `updated_at`) VALUES
+(1, 2, 'WECHAT_MP', 'oabc123def456ghi789', 'union_abc123def456', 'session_key_abc123', '2025-11-02 11:05:00.000000', '2025-11-02 11:05:00.000000');
+
+-- =========================
+-- 插入灾情详情数据（关联verified_by_user_id=1）
+-- =========================
+INSERT INTO `disaster_event` (`id`, `title`, `ai_level`, `center_latitude`, `center_longitude`, `alert_radius_m`, `intensity`, `media_merged_urls`, `verified_by_user_id`, `verified_at`, `verify_source`, `status`, `created_at`, `updated_at`) VALUES
+(1, '北京市朝阳区突发山火事件', 4, 39.904211, 116.407395, 5000, 4, '["https://example.com/media/360_fire1.jpg", "https://example.com/media/video_fire.mp4"]', 1, '2025-11-10 14:00:00.000000', '新华网API', 'open', '2025-11-10 13:00:00.000000', '2025-11-10 14:00:00.000000');
+
+-- =========================
+-- 插入灾情上报数据（关联reporter_user_id=2和3）
+-- =========================
+INSERT INTO `disaster_report` (`id`, `reporter_user_id`, `template_code`, `title`, `description`, `level`, `latitude`, `longitude`, `address`, `media_urls`, `status`, `created_at`, `updated_at`) VALUES
+(1, 2, 'fire_template', '朝阳区森林火灾上报', '发现大面积山林起火，烟雾弥漫，需紧急救援。现场温度高，风向西北。', 4, 39.904211, 116.407395, '北京市朝阳区黑庄路附近森林公园', '["https://example.com/media/report_fire1.jpg", "https://example.com/media/report_fire2.mp4"]', 'verified', '2025-11-10 13:05:00.000000', '2025-11-10 13:30:00.000000'),
+(2, 3, 'flood_template', '朝阳区洪水积水上报', '暴雨导致街道积水严重，车辆无法通行，多处路面积水深度超过50cm。', 3, 39.915000, 116.420000, '北京市朝阳区三里屯路', '["https://example.com/media/report_flood1.jpg"]', 'pending', '2025-11-11 15:00:00.000000', '2025-11-11 15:00:00.000000');
+
+-- =========================
+-- 插入灾情详情-上报映射数据（关联event_id=1, report_id=1）
+-- =========================
+INSERT INTO `disaster_event_report` (`id`, `event_id`, `report_id`, `created_at`) VALUES
+(1, 1, 1, '2025-11-10 13:30:00.000000');
+
+-- =========================
+-- 插入队伍数据（关联leader_user_id=2）
+-- =========================
+INSERT INTO `team` (`id`, `code`, `name`, `leader_user_id`, `status`, `created_at`) VALUES
+(1, 'team_fire001', '朝阳消防救援队', 2, 'active', '2025-11-01 09:00:00.000000');
+
+-- =========================
+-- 插入任务数据（关联event_id=1, created_by_user_id=1）
+-- =========================
+INSERT INTO `task` (`id`, `event_id`, `title`, `type`, `priority`, `description`, `status`, `created_by_user_id`, `created_at`, `updated_at`) VALUES
+(1, 1, '山火现场疏散引导', 'evacuation', 1, '立即组织周边居民疏散至安全区，提供疏散路线指导。', 'assigned', 1, '2025-11-10 14:05:00.000000', '2025-11-10 14:10:00.000000');
+
+-- =========================
+-- 插入任务指派数据（关联task_id=1, assignee_user_id=3, assignee_team_id=1）
+-- =========================
+INSERT INTO `task_assignment` (`id`, `task_id`, `assignee_type`, `assignee_user_id`, `assignee_team_id`, `role_hint`, `status`, `accepted_at`, `started_at`, `finished_at`, `created_at`) VALUES
+(1, 1, 'team', NULL, 1, '消防疏散', 'accepted', '2025-11-10 14:15:00.000000', '2025-11-10 14:20:00.000000', NULL, '2025-11-10 14:10:00.000000'),
+(2, 1, 'user', 3, NULL, '辅助引导', 'in_progress', NULL, '2025-11-10 14:25:00.000000', NULL, '2025-11-10 14:20:00.000000');
+
+-- =========================
+-- 插入指令数据（关联task_id=1, target_user_id=3, target_team_id=1, issued_by_user_id=1）
+-- =========================
+INSERT INTO `command` (`id`, `task_id`, `target_user_id`, `target_team_id`, `content`, `status`, `issued_by_user_id`, `issued_at`, `acknowledged_at`, `completed_at`) VALUES
+(1, 1, 3, NULL, '立即前往黑庄路入口，引导居民向南疏散，避免逆风方向。', 'acknowledged', 1, '2025-11-10 14:30:00.000000', '2025-11-10 14:35:00.000000', NULL),
+(2, 1, NULL, 1, '队伍主力出动，使用灭火设备控制火势，优先保护周边建筑。', 'issued', 1, '2025-11-10 14:40:00.000000', NULL, NULL);
+
+-- =========================
+-- 插入消息模板数据
+-- =========================
+INSERT INTO `message_template` (`id`, `code`, `channel`, `title`, `content_template`, `enabled`, `created_at`, `updated_at`) VALUES
+(1, 'disaster_alert', 'sms', '突发灾情警报', '亲爱的{username}，{title}已发生，位置：{address}。请注意安全，如需帮助拨打{hotline}。', 1, '2025-11-01 08:00:00.000000', '2025-11-01 08:00:00.000000'),
+(2, 'task_assigned', 'platform_notice', '新任务指派', '您已被指派任务：{title}，类型：{type}，请尽快确认。详情见APP。', 1, '2025-11-01 08:30:00.000000', '2025-11-01 08:30:00.000000');
+
+-- =========================
+-- 插入推送策略数据（关联user_id=2和3, template_id=1和2）
+-- =========================
+INSERT INTO `push_strategy` (`id`, `role`, `user_id`, `template_id`, `channel`, `created_at`, `updated_at`) VALUES
+(1, 'volunteer', 2, 1, 'sms', '2025-11-01 09:00:00.000000', '2025-11-01 09:00:00.000000'),
+(2, NULL, 3, 2, 'platform_notice', '2025-11-01 09:30:00.000000', '2025-11-01 09:30:00.000000');
+
+-- =========================
+-- 插入消息记录数据（关联receiver_user_id=2和3）
+-- =========================
+INSERT INTO `message_record` (`id`, `scene_code`, `channel`, `title`, `content`, `audience_type`, `receiver_user_id`, `status`, `trace_id`, `sent_at`, `delivered_at`, `is_deleted`, `created_at`, `updated_at`) VALUES
+(1, 'disaster_report_verified', 'sms', '突发灾情警报', '亲爱的志愿者小李，北京市朝阳区突发山火事件已发生，位置：北京市朝阳区黑庄路附近森林公园。请注意安全，如需帮助拨打110。', 'USER', 2, 'delivered', 'trace_abc123_20251110', '2025-11-10 13:35:00.000000', '2025-11-10 13:36:00.000000', 0, '2025-11-10 13:30:00.000000', '2025-11-10 13:36:00.000000'),
+(2, 'task_assignment_created', 'platform_notice', '新任务指派', '您已被指派任务：山火现场疏散引导，类型：evacuation，请尽快确认。详情见APP。', 'USER', 3, 'sent', 'trace_def456_20251110', '2025-11-10 14:12:00.000000', NULL, 0, '2025-11-10 14:10:00.000000', '2025-11-10 14:12:00.000000');

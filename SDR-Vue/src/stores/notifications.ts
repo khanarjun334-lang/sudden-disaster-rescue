@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { listMessageRecords } from '@/api/messageRecordService'
+import { listMessageRecords, markDeliveredMessageRecord, softDeleteMessageRecord, markAllDeliveredMy } from '@/api/messageRecordService'
 
 export interface NotificationItem {
   id?: number
@@ -48,8 +48,26 @@ export const useNotificationsStore = defineStore('notifications', () => {
         sock.onmessage = (ev) => {
           try {
             const data = JSON.parse(ev.data)
-            items.value.unshift({ id: data.id, title: data.title, content: data.content, channel: data.channel, sent_at: data.sentAt, read: false })
-            if (items.value.length > 50) items.value.pop()
+            if (data?.type === 'notification_update') {
+              const id = data.id
+              const idx = items.value.findIndex(i => i.id === id)
+              if (idx >= 0) {
+                const curr = items.value[idx]
+                const read = data.status === '已送达' ? true : curr.read
+                const deleted = !!data.is_deleted
+                if (deleted) {
+                  items.value.splice(idx, 1)
+                } else {
+                  items.value[idx] = { ...curr, read }
+                }
+              }
+            } else {
+              const uid = JSON.parse(localStorage.getItem('userId') ?? 'null')
+              const recvId = data?.receiverUser?.id ?? data?.receiver_user_id ?? null
+              if (uid != null && recvId != null && Number(recvId) !== Number(uid)) return
+              items.value.unshift({ id: data.id, title: data.title, content: data.content, channel: data.channel, sent_at: data.sentAt, read: false })
+              if (items.value.length > 50) items.value.pop()
+            }
           } catch {}
         }
         sock.onerror = () => { tryNext() }
@@ -62,17 +80,32 @@ export const useNotificationsStore = defineStore('notifications', () => {
   async function preload() {
     try {
       const { items: list } = await listMessageRecords({ page: 1, pageSize: 20 } as any)
-      const mapped = list.filter((x:any)=> String(x.channel) === '站内通知').map((x:any) => ({ id: x.id, title: x.title, content: x.content, channel: x.channel, sent_at: x.sent_at, read: false }))
+      const uid = JSON.parse(localStorage.getItem('userId') ?? 'null') as number | null
+      const mapped = list
+        .filter((x:any)=> String(x.channel) === '站内通知')
+        .filter((x:any)=> Number(x.is_deleted) !== 1)
+        .filter((x:any)=> uid != null ? Number(x.receiver_user_id) === Number(uid) : false)
+        .map((x:any) => ({ id: x.id, title: x.title, content: x.content, channel: x.channel, sent_at: x.sent_at, read: String(x.status) === '已送达' }))
       items.value = mapped
     } catch {}
   }
 
-  function markRead(id?: number) {
+  async function markRead(id?: number) {
+    if (id) { try { await markDeliveredMessageRecord(id) } catch {} }
     items.value = items.value.map(i => ({ ...i, read: i.id === id ? true : i.read }))
   }
 
-  function markAllRead() { items.value = items.value.map(i => ({ ...i, read: true })) }
+  async function markAllRead() {
+    try { await markAllDeliveredMy() } catch {}
+    items.value = items.value.map(i => ({ ...i, read: true }))
+  }
+
+  async function softDelete(id?: number) {
+    if (!id) return
+    try { await softDeleteMessageRecord(id) } catch {}
+    items.value = items.value.filter(i => i.id !== id)
+  }
   function togglePanel() { panelOpen.value = !panelOpen.value }
 
-  return { items, unreadCount, panelOpen, connect, preload, markRead, markAllRead, togglePanel }
+  return { items, unreadCount, panelOpen, connect, preload, markRead, markAllRead, softDelete, togglePanel }
 })
