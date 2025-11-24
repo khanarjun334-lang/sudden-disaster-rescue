@@ -2,6 +2,7 @@
 import AdminCrudPage from '../../components/AdminCrudPage.vue'
 import { listEvents, createEvent, updateEvent, deleteEvent } from '../../api/eventService'
 import type { DisasterEvent, EventStatus } from '../../types/disaster_event'
+import { useRouter } from 'vue-router'
 
 const statusEnum: EventStatus[] = ['已创建待处置', '处置进行中', '已处置完成待关闭', '已关闭并归档']
 
@@ -43,6 +44,13 @@ const service = {
 }
 
 const filters = [ { key: 'status', enum: statusEnum } ]
+
+const router = useRouter()
+function extraActions(row: any){
+  return [
+    { label: '详情', type: 'primary', onClick: () => router.push({ name: 'EventDetail', params: { id: row.id } }) }
+  ]
+}
 </script>
 
 <template>
@@ -52,6 +60,7 @@ const filters = [ { key: 'status', enum: statusEnum } ]
     :form-schema="formSchema"
     :service="service"
     :filters="filters"
+    :extra-actions="extraActions"
     :enable-import="true"
     :enable-export="true"
   />

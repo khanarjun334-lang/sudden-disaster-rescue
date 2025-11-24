@@ -27,6 +27,12 @@ export interface ServiceApi<T = any> {
   delete: (id: number) => Promise<any>
 }
 
+export interface ActionDef {
+  label: string
+  type?: string
+  onClick?: (row: any) => void
+}
+
 const props = defineProps<{
   title: string
   columns: ColumnDef[]
@@ -38,6 +44,7 @@ const props = defineProps<{
   filters?: Array<{ key: string; type?: FieldType; label?: string; enum?: string[] }>
   // 可选：提交前转换payload，可用于将明文密码等映射为真实字段
   payloadTransform?: (payload: Record<string, any>, mode: 'create' | 'edit') => Record<string, any>
+  extraActions?: (row: any) => ActionDef[]
 }>()
 
 const rowKey = computed(() => props.rowKey ?? 'id')
@@ -389,11 +396,14 @@ fetchList()
       <el-table ref="tableRef" :data="tableData" v-loading="loading" @sort-change="onSortChange" @selection-change="onSelectionChange" border :row-key="rowKey">
         <el-table-column type="selection" width="56" align="center" />
         <el-table-column v-for="col in columns.slice(1)" :key="col.key" :prop="col.key" :label="col.label || col.key" :width="col.width" sortable="custom" />
-        <el-table-column label="操作" fixed="right" width="180">
+        <el-table-column label="操作" fixed="right" width="240">
           <template #default="{ row }">
             <el-button v-if="row.media_urls || row.media_merged_urls" link type="success" @click="openMedia(row)">媒体</el-button>
             <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
             <el-button link type="danger" @click="removeRow(row)">删除</el-button>
+            <template v-for="act in (props.extraActions ? props.extraActions(row) : [])" :key="act.label">
+              <el-button link :type="act.type || 'primary'" @click="act.onClick && act.onClick(row)">{{ act.label }}</el-button>
+            </template>
           </template>
         </el-table-column>
       </el-table>
