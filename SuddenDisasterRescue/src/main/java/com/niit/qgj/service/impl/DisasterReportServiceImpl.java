@@ -117,11 +117,7 @@ public class DisasterReportServiceImpl implements DisasterReportService {
         inSite.title = "新灾情上报通知";
         inSite.content = content;
         inSite.audienceType = AudienceType.角色群体;
-        try {
-            java.lang.reflect.Field roleField = inSite.getClass().getDeclaredField("role");
-            roleField.setAccessible(true);
-            roleField.set(inSite, "管理员");
-        } catch (Exception ignored) {}
+        inSite.role = "管理员";
         notificationPublisher.publish(inSite);
 
         NotificationEvent sms = new NotificationEvent();
@@ -130,11 +126,7 @@ public class DisasterReportServiceImpl implements DisasterReportService {
         sms.title = inSite.title;
         sms.content = inSite.content;
         sms.audienceType = inSite.audienceType;
-        try {
-            java.lang.reflect.Field roleField2 = sms.getClass().getDeclaredField("role");
-            roleField2.setAccessible(true);
-            roleField2.set(sms, "管理员");
-        } catch (Exception ignored) {}
+        sms.role = "管理员";
         notificationPublisher.publish(sms);
     }
 

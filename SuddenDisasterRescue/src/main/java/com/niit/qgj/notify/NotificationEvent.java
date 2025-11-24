@@ -12,4 +12,5 @@ public class NotificationEvent {
     public Long receiverUserId;
     public Long templateId;
     public Long strategyId;
+    public String role;
 }

@@ -121,16 +121,18 @@ public class AliyunSmsProvider implements SmsProvider {
     public void sendTemplateByAlias(String alias, String countryCode, String phone, java.util.Map<String, String> params) {
         String a = alias == null ? "" : alias.trim();
         String tm = env != null ? env.getProperty("aliyun.sms.templates." + a) : null;
-        String tmpl = StringUtils.hasText(tm) ? tm : templateNotify;
-        sendByTemplate(countryCode, phone, tmpl, params);
+        String tmpl = org.springframework.util.StringUtils.hasText(tm) ? tm : templateNotify;
+        java.util.Map<String, String> p = notifyHasVariables ? params : null;
+        sendByTemplate(countryCode, phone, tmpl, p);
     }
 
     @Override
     public boolean sendTemplateByAliasWithResult(String alias, String countryCode, String phone, java.util.Map<String, String> params) {
         String a = alias == null ? "" : alias.trim();
         String tm = env != null ? env.getProperty("aliyun.sms.templates." + a) : null;
-        String tmpl = StringUtils.hasText(tm) ? tm : templateNotify;
-        return sendByTemplateWithResult(countryCode, phone, tmpl, params);
+        String tmpl = org.springframework.util.StringUtils.hasText(tm) ? tm : templateNotify;
+        java.util.Map<String, String> p = notifyHasVariables ? params : null;
+        return sendByTemplateWithResult(countryCode, phone, tmpl, p);
     }
 
     private void sendByTemplate(String countryCode, String phone, String tmpl, java.util.Map<String, String> params) {

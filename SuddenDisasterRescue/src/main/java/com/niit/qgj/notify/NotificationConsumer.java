@@ -144,13 +144,7 @@ public class NotificationConsumer {
     }
 
     private String resolveRoleText(NotificationEvent evt) {
-        String roleText = null;
-        try {
-            java.lang.reflect.Field f = evt.getClass().getDeclaredField("role");
-            f.setAccessible(true);
-            Object v = f.get(evt);
-            roleText = v == null ? null : String.valueOf(v);
-        } catch (Exception ignored) {}
+        String roleText = evt.role;
         if ((roleText == null || roleText.isEmpty()) && evt.strategyId != null) {
             try { roleText = pushStrategyDao.findById(evt.strategyId).map(PushStrategy::getRole).orElse(null); } catch (Exception ignored) {}
         }
