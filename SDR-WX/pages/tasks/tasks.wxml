@@ -1,0 +1,24 @@
+<navigation-bar title="救援任务" back="{{false}}" color="black" background="#FFF"></navigation-bar>
+<scroll-view class="scrollarea" scroll-y>
+  <block wx:if="{{!authorized}}">
+    <view class="empty unauthorized">权限不足：请使用志愿者/救援队账号登录</view>
+    <view class="actions"><button type="primary" bindtap="toLogin">去登录</button></view>
+  </block>
+  <block wx:elif="{{list.length === 0}}">
+    <view class="empty">暂无救援任务</view>
+  </block>
+  <block wx:else>
+    <view class="list">
+      <block wx:for="{{list}}" wx:key="id">
+        <view class="item" bindtap="openTask" data-id="{{item.id}}">
+          <view class="row">
+            <text class="status">{{item.status}}</text>
+            <text class="time">{{item.createdAt}}</text>
+          </view>
+          <view class="addr">{{item.location.address || item.location.name || ''}}</view>
+          <view class="desc">{{item.detail}}</view>
+        </view>
+      </block>
+    </view>
+  </block>
+</scroll-view>

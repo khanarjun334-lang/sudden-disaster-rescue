@@ -1,0 +1,47 @@
+<navigation-bar title="个人信息" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+<scroll-view class="scrollarea" scroll-y>
+  <view class="section">
+    <view class="user-card">
+      <open-data type="userAvatarUrl" class="avatar"></open-data>
+      <view class="user-right">
+        <open-data type="userNickName" class="name"></open-data>
+        <button class="login-btn" size="mini" bindtap="getProfile">授权获取用户信息</button>
+      </view>
+    </view>
+    <!-- 账户信息总览：点击进入详细修改页 -->
+    <view class="card">
+      <view class="card-title">账户信息</view>
+      <view class="list-row" hover-class="row-hover" bindtap="goEditUsername">
+        <text class="label">用户名</text>
+        <view class="row-right">
+          <text class="value">{{username || '未设置'}}</text>
+          <text class="chevron">›</text>
+        </view>
+      </view>
+      <view class="list-row" hover-class="row-hover" bindtap="goChangePassword">
+        <text class="label">登录密码</text>
+        <view class="row-right">
+          <text class="value">{{passwordSet ? '已设置' : '未设置'}}</text>
+          <text class="chevron">›</text>
+        </view>
+      </view>
+      <view class="list-row" hover-class="row-hover" bindtap="goRebindPhone">
+        <text class="label">绑定手机号</text>
+        <view class="row-right">
+          <text class="value">{{maskedPhone || '未绑定'}}</text>
+          <text class="chevron">›</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">安全</view>
+      <view class="list-row" hover-class="row-hover" bindtap="goForgotPassword">
+        <text class="label">忘记密码（短信认证）</text>
+        <view class="row-right">
+          <text class="chevron">›</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</scroll-view>

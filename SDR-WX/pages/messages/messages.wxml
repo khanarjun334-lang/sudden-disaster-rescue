@@ -1,0 +1,15 @@
+<navigation-bar title="消息" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+<scroll-view class="scrollarea" scroll-y>
+  <view class="list">
+    <block wx:for="{{list}}" wx:key="id">
+      <view class="msg-item" bindtap="markRead" data-id="{{item.id}}">
+        <view class="row">
+          <text class="title">{{item.title}}</text>
+          <text class="badge" wx:if="{{item.unread}}">未读</text>
+        </view>
+        <view class="body">{{item.body}}</view>
+        <view class="meta">{{item.createdAt}}</view>
+      </view>
+    </block>
+  </view>
+</scroll-view>

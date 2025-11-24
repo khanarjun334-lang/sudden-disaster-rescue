@@ -1,0 +1,44 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/report/report",
+    "pages/requests/requests",
+    "pages/tasks/tasks",
+    "pages/tasks/detail/detail",
+    "pages/map/map",
+    "pages/messages/messages",
+    "pages/profile/profile",
+    "pages/profile/info/info",
+    "pages/profile/info/edit-username",
+    "pages/profile/info/change-password",
+    "pages/profile/info/rebind-phone",
+    "pages/profile/info/forgot-password",
+    "pages/profile/about/about",
+    "pages/profile/feedback/feedback",
+    "pages/login/login"
+  ],
+  "window": {
+    "navigationBarTextStyle": "black",
+    "navigationStyle": "custom"
+  },
+  "tabBar": {
+    "color": "#666",
+    "selectedColor": "#07c160",
+    "list": [
+      { "pagePath": "pages/index/index", "text": "首页" },
+      { "pagePath": "pages/requests/requests", "text": "上报反馈" },
+      { "pagePath": "pages/tasks/tasks", "text": "救援任务" },
+      { "pagePath": "pages/profile/profile", "text": "我的" }
+    ]
+  },
+  "style": "v2",
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于路线预览显示当前位置与目的地之间的路径"
+    }
+  },
+  
+  
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

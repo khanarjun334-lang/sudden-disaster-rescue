@@ -1,0 +1,35 @@
+<!--index.wxml-->
+<navigation-bar title="灾害救助平台" back="{{false}}" color="black" background="#FFF"></navigation-bar>
+<view class="home">
+  <view class="map-wrap">
+    <map
+      style="width:100%;height:100%;"
+      latitude="{{latitude}}"
+      longitude="{{longitude}}"
+      scale="16"
+      markers="{{markers}}"
+      show-location
+    ></map>
+  </view>
+<view class="actions">
+    <button type="primary" class="report-btn" bindtap="openSheet">险情上报</button>
+  </view>
+</view>
+
+<!-- 弹出表单：描述 + 拍照/选择照片 -->
+<view wx:if="{{sheetOpen}}" class="sheet" catchtouchmove="true">
+  <view class="sheet-body">
+    <view class="sheet-title">险情上报</view>
+    <textarea class="desc" placeholder="请简要描述现场情况" value="{{form.detail}}" bindinput="onInputDetail"></textarea>
+    <view class="photo-row">
+      <block wx:for="{{form.photos}}" wx:key="*this">
+        <image class="photo" src="{{item}}" mode="aspectFill"></image>
+      </block>
+      <button class="add-photo" size="mini" bindtap="choosePhotos">拍摄/选择照片</button>
+    </view>
+    <view class="sheet-actions">
+      <button class="cancel" bindtap="closeSheet">取消</button>
+      <button type="primary" class="submit" bindtap="submitReport" loading="{{submitting}}">提交</button>
+    </view>
+  </view>
+</view>

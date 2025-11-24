@@ -1,0 +1,29 @@
+<navigation-bar title="求助上报" back="{{false}}" color="black" background="#FFF"></navigation-bar>
+<scroll-view class="scrollarea" scroll-y>
+  <view class="form">
+    <picker mode="selector" range="{{types}}" bindchange="onTypeChange">
+      <view class="form-item">事件类型：<text class="value">{{form.type || '请选择'}}</text></view>
+    </picker>
+
+    <picker mode="selector" range="{{severities}}" bindchange="onSeverityChange">
+      <view class="form-item">紧急程度：<text class="value">{{form.severity || '请选择'}}</text></view>
+    </picker>
+
+    <button class="form-item" bindtap="chooseLocation">选择位置：<text class="value">{{form.location.address || form.location.name || '未选择'}}</text></button>
+
+    <view class="form-item">
+      <textarea placeholder="请描述现场情况" value="{{form.detail}}" bindinput="onInputDetail"></textarea>
+    </view>
+
+    <view class="form-item">
+      <input placeholder="联系人" value="{{contact.name}}" bindinput="onInputName" />
+    </view>
+    <view class="form-item">
+      <input placeholder="联系电话" value="{{contact.phone}}" bindinput="onInputPhone" />
+    </view>
+
+    <button bindtap="chooseMedia">上传现场图片/视频（最多3个）</button>
+
+    <button type="primary" bindtap="submit">提交</button>
+  </view>
+</scroll-view>

@@ -1,0 +1,53 @@
+/* 首页改造：上半地图 + 下方上报按钮 */
+.home {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f7f7f7;
+}
+
+.map-wrap {
+  flex: 0 0 50vh;
+  height: 50vh;
+}
+
+.actions {
+  padding: 16px;
+  background: #fff;
+  box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+}
+
+.report-btn {
+  width: 100%;
+  background-color: #07c160;
+  color: #fff;
+  font-size: 16px;
+  height: 44px;
+  line-height: 44px;
+}
+
+/* 弹出表单样式 */
+.sheet {
+  position: fixed;
+  left: 0; right: 0; top: 0; bottom: 0;
+  background: rgba(0,0,0,0.35);
+  display: flex;
+  align-items: flex-end;
+  z-index: 999;
+}
+.sheet-body {
+  background: #fff;
+  width: 100%;
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 -6px 16px rgba(0,0,0,0.12);
+}
+.sheet-title { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+.desc { width: 100%; min-height: 120rpx; background:#f7f7f7; border-radius:8px; padding:8px; }
+.photo-row { display:flex; gap:8px; align-items:center; margin:12px 0; flex-wrap: wrap; }
+.photo { width: 72px; height: 72px; border-radius: 6px; background:#eee; }
+.add-photo { background:#f0f0f0; color:#333; }
+.sheet-actions { display:flex; justify-content:flex-end; gap:12px; margin-top: 8px; }
+.cancel { background:#eee; }
+.submit { background:#07c160; color:#fff; }

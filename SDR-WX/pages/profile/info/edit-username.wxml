@@ -1,0 +1,13 @@
+<navigation-bar title="修改用户名" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+<view class="container">
+  <view class="card">
+    <view class="form-row">
+      <text class="label">用户名</text>
+      <input placeholder="请输入用户名" value="{{username}}" bindinput="onInput"/>
+    </view>
+    <view class="form-tip" wx:if="{{error}}">{{error}}</view>
+    <view class="form-actions">
+      <button type="primary" bindtap="save" loading="{{saving}}">保存</button>
+    </view>
+  </view>
+</view>

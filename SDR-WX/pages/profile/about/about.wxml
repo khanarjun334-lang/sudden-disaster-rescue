@@ -1,0 +1,13 @@
+<navigation-bar title="关于系统" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+<scroll-view class="scrollarea" scroll-y>
+  <view class="section">
+    <view class="about-card">
+      <view class="title">平台简介</view>
+      <view class="text">灾害救助平台用于接收群众险情上报，调度救援力量，反馈处理进展。</view>
+    </view>
+    <view class="about-card">
+      <view class="title">核心职责</view>
+      <view class="text">快速响应、精准派单、过程透明、联动协作。</view>
+    </view>
+  </view>
+</scroll-view>

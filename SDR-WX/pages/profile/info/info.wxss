@@ -1,0 +1,21 @@
+page { height: 100vh; display: flex; flex-direction: column; }
+.scrollarea { flex: 1; }
+.section { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.user-card { display: flex; gap: 12px; align-items: center; background:#fff; padding:14px; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.06); }
+.avatar { width: 56px; height: 56px; border-radius: 50%; background: #f0f0f0; }
+.user-right { display: flex; flex-direction: column; gap: 6px; }
+.name { font-size: 16px; font-weight: 600; }
+.login-btn { width: 140px; }
+.card { background:#fff; border-radius:12px; padding:14px; box-shadow:0 4px 12px rgba(0,0,0,0.06); }
+.card-title { font-weight:600; margin-bottom:10px; }
+.list-row { display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid #f0f0f0; min-height:44px; }
+.row-hover { background:#fafafa; }
+.row-right { display:flex; align-items:center; gap: 8px; flex-shrink:0; }
+.value { color:#333; font-size:14px; }
+.chevron { color:#c0c0c0; font-size:18px; line-height:1; }
+.list-row .label { width:auto; flex:1; color:#222; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.form-row { display:flex; align-items:center; gap: 10px; margin-bottom: 10px; }
+.label { width: 80px; color:#666; }
+.form-row input { flex:1; background:#f7f7f7; border-radius:8px; padding:10px; }
+.form-tip { color:#E54D42; font-size:12px; margin-top:6px; }
+.form-actions { display:flex; justify-content:flex-end; }

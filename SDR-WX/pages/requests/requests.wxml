@@ -1,0 +1,24 @@
+<navigation-bar title="上报反馈" back="{{false}}" color="black" background="#FFF"></navigation-bar>
+<scroll-view class="scrollarea" scroll-y>
+  <block wx:if="{{list.length === 0}}">
+    <view class="empty">暂无上报记录</view>
+  </block>
+  <block wx:else>
+    <view class="list">
+      <block wx:for="{{list}}" wx:key="id">
+        <view class="item">
+          <view class="row">
+            <text class="status">{{item.displayStatus}}</text>
+            <text class="time">{{item.createdAt}}</text>
+          </view>
+          <view class="addr">{{item.location.address || item.location.name || ''}}</view>
+          <view class="desc">{{item.detail}}</view>
+          <view class="progress">
+            <text class="latest">最新进展：{{item.latestLabel}}</text>
+            <text class="timeline">（{{item.timeline}}）</text>
+          </view>
+        </view>
+      </block>
+    </view>
+  </block>
+</scroll-view>

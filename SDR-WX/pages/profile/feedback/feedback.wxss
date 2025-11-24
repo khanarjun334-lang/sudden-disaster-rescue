@@ -1,0 +1,5 @@
+page { height:100vh; display:flex; flex-direction:column; }
+.scrollarea { flex:1; }
+.section { padding:16px; display:flex; flex-direction:column; gap:12px; }
+.feedback { width:100%; min-height: 140rpx; background:#f7f7f7; border-radius:8px; padding:10px; }
+.form-actions { display:flex; justify-content:flex-end; }

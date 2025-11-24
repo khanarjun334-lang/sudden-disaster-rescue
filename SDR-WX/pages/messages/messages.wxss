@@ -1,0 +1,9 @@
+page { height: 100vh; display: flex; flex-direction: column; }
+.scrollarea { flex: 1; }
+.list { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.msg-item { background: #fff; border-radius: 8px; padding: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+.row { display: flex; justify-content: space-between; align-items: center; }
+.title { font-weight: bold; color: #333; }
+.badge { font-size: 12px; color: #fff; background: #E54D42; padding: 2px 6px; border-radius: 10px; }
+.body { margin-top: 6px; color: #444; }
+.meta { margin-top: 4px; color: #999; font-size: 12px; }

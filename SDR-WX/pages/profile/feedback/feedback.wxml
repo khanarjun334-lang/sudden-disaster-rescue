@@ -1,0 +1,9 @@
+<navigation-bar title="帮助与反馈" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+<scroll-view class="scrollarea" scroll-y>
+  <view class="section">
+    <textarea class="feedback" placeholder="请输入您的建议或遇到的问题" value="{{feedback}}" bindinput="onInputFeedback"></textarea>
+    <view class="form-actions">
+      <button type="primary" bindtap="submitFeedback" loading="{{submitting}}">提交反馈</button>
+    </view>
+  </view>
+</scroll-view>

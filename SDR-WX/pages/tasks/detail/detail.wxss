@@ -1,0 +1,14 @@
+page { height: 100vh; display: flex; flex-direction: column; }
+.scrollarea { flex: 1; }
+.card { background: #fff; border-radius: 8px; margin: 12px; padding: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+.title { font-weight: 600; margin-bottom: 8px; color: #333; }
+.row { display: flex; align-items: baseline; margin: 6px 0; font-size: 14px; }
+.label { color: #666; width: 64px; }
+.value { color: #333; flex: 1; }
+.actions { display: flex; gap: 12px; padding: 12px; justify-content: center; }
+.secondary { background: #f5f5f5; color: #333; }
+.
+.map-wrap { border-radius: 8px; overflow: hidden; }
+.tool-row { display: flex; gap: 8px; margin-top: 8px; }
+.hint { margin-top: 8px; color: #999; font-size: 12px; }
+.accent { color: #07c160; }
