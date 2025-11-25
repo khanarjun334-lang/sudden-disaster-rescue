@@ -15,7 +15,8 @@
     "pages/profile/info/forgot-password",
     "pages/profile/about/about",
     "pages/profile/feedback/feedback",
-    "pages/login/login"
+    "pages/login/login",
+    "pages/login/register/register"
   ],
   "window": {
     "navigationBarTextStyle": "black",
@@ -25,10 +26,10 @@
     "color": "#666",
     "selectedColor": "#07c160",
     "list": [
-      { "pagePath": "pages/index/index", "text": "首页" },
-      { "pagePath": "pages/requests/requests", "text": "上报反馈" },
-      { "pagePath": "pages/tasks/tasks", "text": "救援任务" },
-      { "pagePath": "pages/profile/profile", "text": "我的" }
+      { "pagePath": "pages/index/index", "text": "首页", "iconPath": "/components/images/首页.png", "selectedIconPath": "/components/images/首页.png" },
+      { "pagePath": "pages/requests/requests", "text": "上报反馈", "iconPath": "/components/images/上报.png", "selectedIconPath": "/components/images/上报.png" },
+      { "pagePath": "pages/tasks/tasks", "text": "救援任务", "iconPath": "/components/images/救援.png", "selectedIconPath": "/components/images/救援.png" },
+      { "pagePath": "pages/profile/profile", "text": "我的", "iconPath": "/components/images/我的.png", "selectedIconPath": "/components/images/我的.png" }
     ]
   },
   "style": "v2",

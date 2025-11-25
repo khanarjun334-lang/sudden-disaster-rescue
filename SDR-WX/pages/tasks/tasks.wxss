@@ -7,5 +7,17 @@ page { height: 100vh; display: flex; flex-direction: column; }
 .item { background: #fff; border-radius: 8px; padding: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
 .row { display: flex; justify-content: space-between; font-size: 12px; color: #999; }
 .status { color: #07c160; }
+.badge { margin-left: 8px; font-size: 12px; border-radius: 10px; padding: 0 6px; line-height: 18px; }
+.mine { background: #e9f9f1; color: #07c160; border: 1px solid #b9eccc; }
 .addr { margin-top: 6px; color: #333; }
 .desc { margin-top: 4px; color: #666; }
+.sheet-mask { position: fixed; left:0; top:0; right:0; bottom:0; background: rgba(0,0,0,0.3); }
+.sheet-panel { position: fixed; left:0; right:0; bottom:0; background:#fff; border-top-left-radius:14px; border-top-right-radius:14px; padding: 14px; box-shadow: 0 -6px 16px rgba(0,0,0,0.1); }
+.sheet-title { font-size:16px; font-weight:600; margin-bottom:8px; }
+.sheet-section { margin-bottom: 10px; }
+.sheet-input { width:100%; min-height: 100rpx; background:#f7f7f7; border-radius:8px; padding:10px; }
+.photos-row { display:flex; gap:8px; align-items:center; }
+.photo { width:72px; height:72px; border-radius:8px; background:#f0f0f0; }
+.photo-add { width:72px; height:72px; border-radius:8px; background:#fafafa; border:1px dashed #ddd; display:flex; align-items:center; justify-content:center; color:#999; }
+.sheet-tip { color:#999; font-size:12px; margin-top:4px; }
+.sheet-actions { display:flex; justify-content:flex-end; gap:8px; }

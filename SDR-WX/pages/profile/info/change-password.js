@@ -1,7 +1,8 @@
 Page({
   data: { pwd: { old: '', new1: '', new2: '', submitting: false, error: '' }, BASE_URL: '' },
   onShow() {
-    // 可在此读取 BASE_URL = wx.getStorageSync('BASE_URL')
+    const base = wx.getStorageSync('BASE_URL') || ''
+    this.setData({ BASE_URL: base })
   },
   onInputOld(e) { this.setData({ 'pwd.old': e.detail.value }) },
   onInputNew1(e) { this.setData({ 'pwd.new1': e.detail.value }) },
@@ -20,11 +21,8 @@ Page({
     if (err) { this.setData({ 'pwd.error': err }); wx.showToast({ title: err, icon: 'none' }); return }
     this.setData({ 'pwd.submitting': true, 'pwd.error': '' })
     try {
-      if (this.data.BASE_URL) {
-        await this._post(`${this.data.BASE_URL}/api/user/change-password`, { uid: ui.uid || ui.openId || 'local-uid', username: ui.username || '', oldPassword: old, newPassword: new1 })
-      } else {
-        wx.setStorageSync('userInfo', Object.assign({}, ui, { password: new1 }))
-      }
+      if (!this.data.BASE_URL) throw new Error('后端未配置')
+      await this._post(`${this.data.BASE_URL}/api/users/password/change`, { oldPassword: old, newPassword: new1 })
       wx.showToast({ title: '密码已更新', icon: 'success' })
       this.setData({ 'pwd.submitting': false, 'pwd.old': '', 'pwd.new1': '', 'pwd.new2': '' })
       setTimeout(() => wx.navigateBack(), 300)
@@ -33,11 +31,8 @@ Page({
     }
   },
   _post(url, data) {
-    return new Promise((resolve, reject) => {
-      wx.request({ url, method: 'POST', data, header: { 'content-type': 'application/json' },
-        success: (res) => { if (res.statusCode >= 200 && res.statusCode < 300) resolve(res.data || {}); else reject(new Error(res.data && res.data.message || `HTTP ${res.statusCode}`)) },
-        fail: (err) => reject(new Error(err && err.errMsg || '网络错误'))
-      })
-    })
+    const token = wx.getStorageSync('satoken') || wx.getStorageSync('token') || ''
+    const header = Object.assign({ 'content-type': 'application/json' }, token ? { satoken: token, Authorization: `Bearer ${token}` } : {})
+    return new Promise((resolve, reject) => { wx.request({ url, method: 'POST', data, header, success: (res) => { if (res.statusCode >= 200 && res.statusCode < 300) resolve(res.data || {}); else reject(new Error((res.data && res.data.message) || `HTTP ${res.statusCode}`)) }, fail: (err) => reject(new Error((err && err.errMsg) || '网络错误')) }) })
   }
 })

@@ -19,12 +19,27 @@
 
 .report-btn {
   width: 100%;
-  background-color: #07c160;
+  background: linear-gradient(180deg, #22cf7b 0%, #07c160 100%);
   color: #fff;
-  font-size: 16px;
-  height: 44px;
-  line-height: 44px;
+  font-size: 17px;
+  height: 48px;
+  line-height: normal;
+  border-radius: 12px;
+  border: none;
+  outline: none;
+  box-shadow: 0 6px 16px rgba(7,193,96,0.25);
+  letter-spacing: 1px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
 }
+.report-btn::after { border: none; }
+.report-btn:active { transform: scale(0.98); box-shadow: 0 4px 12px rgba(7,193,96,0.20); }
+
+.loc-actions { margin-top: 8px; display:flex; gap:8px; justify-content:flex-end; }
+.select-tip { position:absolute; left:50%; top:8px; transform: translateX(-50%); background:rgba(0,0,0,0.6); color:#fff; padding:6px 10px; border-radius:12px; font-size:12px; }
 
 /* 弹出表单样式 */
 .sheet {
@@ -48,6 +63,8 @@
 .photo-row { display:flex; gap:8px; align-items:center; margin:12px 0; flex-wrap: wrap; }
 .photo { width: 72px; height: 72px; border-radius: 6px; background:#eee; }
 .add-photo { background:#f0f0f0; color:#333; }
-.sheet-actions { display:flex; justify-content:flex-end; gap:12px; margin-top: 8px; }
-.cancel { background:#eee; }
-.submit { background:#07c160; color:#fff; }
+.sheet-actions { display:flex; gap:12px; margin-top: 12px; }
+.sheet-actions button { flex: 1; height: 44px; border-radius: 10px; padding: 0; display:flex; align-items:center; justify-content:center; font-weight: 600; }
+.sheet-actions button::after { border: none; }
+.cancel { background:#efefef; color:#333; box-shadow: none; }
+.submit { background: linear-gradient(180deg, #22cf7b 0%, #07c160 100%); color:#fff; box-shadow: 0 4px 12px rgba(7,193,96,0.20); }

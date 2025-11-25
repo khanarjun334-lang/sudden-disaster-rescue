@@ -1,5 +1,4 @@
 // pages/profile/profile.js
-const mock = require('../../utils/mock.js')
 
 Page({
   data: {
@@ -12,34 +11,48 @@ Page({
     try { this.setData({ canOpenData: !!wx.canIUse('open-data.type.userAvatarUrl') }) } catch (e) {}
   },
   onShow() {
-    const ui = wx.getStorageSync('userInfo') || null
-    const name = ui && ui.nickName ? ui.nickName : '游客'
+    const base = wx.getStorageSync('BASE_URL') || ''
+    const ui0 = wx.getStorageSync('userInfo') || null
+    const avatar0 = (ui0 && ui0.avatarUrl) || ''
+    const full0 = avatar0 ? (avatar0.startsWith('http') ? avatar0 : (base ? `${base}${avatar0}` : avatar0)) : ''
+    const ui = ui0 ? Object.assign({}, ui0, full0 ? { avatarUrl: full0 } : {}) : null
+    const name = (ui && (ui.username || ui.nickname || ui.nickName)) || '游客'
     this.setData({ userInfo: ui, displayName: name, hasUserInfo: !!ui })
+    const uid = wx.getStorageSync('uid') || ''
+    const token = wx.getStorageSync('satoken') || wx.getStorageSync('token') || ''
+    if (base && uid) {
+      const header = Object.assign({}, token ? { satoken: token, Authorization: `Bearer ${token}` } : {})
+      wx.request({
+        url: `${base}/api/users/getById/${uid}`,
+        method: 'GET',
+        header,
+        success: (res) => {
+          const data = (res.data && res.data.data) || {}
+          const avatar = data.avatarUrl || ''
+          const full = avatar ? (avatar.startsWith('http') ? avatar : `${base}${avatar}`) : ''
+          const merged = Object.assign({}, data, full ? { avatarUrl: full } : {})
+          try { wx.setStorageSync('userInfo', merged) } catch (e) {}
+          const name2 = (merged && (merged.username || merged.nickname || merged.nickName)) || this.data.displayName
+          this.setData({ userInfo: merged, displayName: name2, hasUserInfo: !!merged })
+        }
+      })
+    }
   },
   toInfo() { wx.navigateTo({ url: '/pages/profile/info/info' }) },
   toAbout() { wx.navigateTo({ url: '/pages/profile/about/about' }) },
   toFeedback() { wx.navigateTo({ url: '/pages/profile/feedback/feedback' }) },
+  toLogin() { wx.navigateTo({ url: '/pages/login/login' }) },
   reAuthLocation() {
     wx.openSetting({
       success: () => { wx.getLocation({ type: 'gcj02' }) }
     })
   },
-  clearMock() {
-    try {
-      wx.removeStorageSync('mock_events')
-      wx.removeStorageSync('mock_requests')
-      wx.removeStorageSync('mock_messages')
-      wx.removeStorageSync('mock_seeded')
-      mock.seedMockData()
-      wx.showToast({ title: '模拟数据已重置', icon: 'success' })
-    } catch (e) {
-      wx.showToast({ title: '操作失败', icon: 'none' })
-    }
-  },
   logout() {
     try {
       wx.removeStorageSync('userInfo')
       wx.removeStorageSync('uid')
+      wx.removeStorageSync('satoken')
+      wx.removeStorageSync('token')
       this.setData({ userInfo: null, displayName: '游客', hasUserInfo: false })
       wx.showToast({ title: '已退出', icon: 'success' })
     } catch (e) {

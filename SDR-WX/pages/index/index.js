@@ -1,5 +1,4 @@
 // index.js
-const mock = require('../../utils/mock.js')
 
 Page({
   data: {
@@ -9,10 +8,14 @@ Page({
     sheetOpen: false,
     submitting: false,
     userId: '',
-    form: { detail: '', photos: [] }
+    form: { detail: '', photos: [] },
+    hasLocation: false,
+    selectingManual: false,
+    candidateLat: null,
+    candidateLng: null
   },
+  onReady() { this.mapCtx = wx.createMapContext('mainMap', this) },
   onLoad() {
-    mock.seedMockData()
     wx.getLocation({
       type: 'gcj02',
       success: (res) => {
@@ -24,14 +27,24 @@ Page({
           height: 24,
           callout: { content: '当前位置', color: '#fff', bgColor: '#07c160', padding: 4, display: 'ALWAYS' }
         }
-        this.setData({ latitude: res.latitude, longitude: res.longitude, markers: [marker] })
+        this.setData({ latitude: res.latitude, longitude: res.longitude, markers: [marker], hasLocation: true })
+      },
+      fail: () => {
+        const marker = {
+          id: 1,
+          latitude: this.data.latitude,
+          longitude: this.data.longitude,
+          width: 24,
+          height: 24,
+          callout: { content: '未选择定位', color: '#fff', bgColor: '#999', padding: 4, display: 'ALWAYS' }
+        }
+        this.setData({ markers: [marker], hasLocation: false })
       }
     })
-
-    const uid = wx.getStorageSync('uid') || ('u_' + Date.now())
-    wx.setStorageSync('uid', uid)
+    const uid = wx.getStorageSync('uid') || ''
     this.setData({ userId: uid })
   },
+  onShow() {},
   openSheet() { this.setData({ sheetOpen: true }) },
   closeSheet() { this.setData({ sheetOpen: false }) },
   onInputDetail(e) { this.setData({ 'form.detail': e.detail.value }) },
@@ -49,19 +62,24 @@ Page({
       return
     }
     this.setData({ submitting: true })
+    const app = getApp()
+    if (!app.ensureLogin()) { this.setData({ submitting: false }); return }
 
     const BASE_URL = wx.getStorageSync('BASE_URL') || ''
+    const token = wx.getStorageSync('satoken') || wx.getStorageSync('token') || ''
     const tryUpload = (filePath) => {
-      if (!BASE_URL) return Promise.resolve(filePath)
+      if (!BASE_URL || !token) return Promise.resolve(filePath)
       return new Promise((resolve) => {
         wx.uploadFile({
-          url: `${BASE_URL}/api/uploads`,
+          url: `${BASE_URL}/api/files/upload`,
           filePath,
           name: 'file',
+          header: token ? { satoken: token, Authorization: `Bearer ${token}` } : {},
           success: (res) => {
-            let data = {}
-            try { data = JSON.parse(res.data) } catch (e) {}
-            resolve(data.url || filePath)
+            let json = {}
+            try { json = JSON.parse(res.data) } catch (e) {}
+            const url = (json && json.data) || (json && json.url) || filePath
+            resolve(url)
           },
           fail: () => resolve(filePath)
         })
@@ -69,44 +87,111 @@ Page({
     }
 
     Promise.all((photos || []).map(p => tryUpload(p))).then(imageUrls => {
+      const uid = wx.getStorageSync('uid') || null
       const payload = {
-        userId: this.data.userId,
+        reporter: uid && !isNaN(Number(uid)) ? { id: Number(uid) } : null,
+        title: '现场险情',
+        description: detail,
+        level: 2,
         latitude: this.data.latitude,
         longitude: this.data.longitude,
-        description: detail,
-        imageUrls
+        address: '',
+        mediaUrls: JSON.stringify(imageUrls),
+        status: '待审核待验证'
       }
-      if (BASE_URL) {
+      const canServer = !!BASE_URL && !!token && payload.reporter && payload.reporter.id > 0
+      if (canServer) {
         wx.request({
-          url: `${BASE_URL}/api/reports`,
+          url: `${BASE_URL}/api/reports/create`,
           method: 'POST',
           data: payload,
-          header: { 'content-type': 'application/json' },
+          header: Object.assign({ 'content-type': 'application/json' }, token ? { satoken: token, Authorization: `Bearer ${token}` } : {}),
           success: () => {
             wx.showToast({ title: '已提交', icon: 'success' })
             this._afterSubmit()
           },
-          fail: () => this._fallbackLocal(payload)
+          fail: () => { wx.showToast({ title: '提交失败', icon: 'none' }); this.setData({ submitting: false }) }
         })
       } else {
-        this._fallbackLocal(payload)
+        wx.showToast({ title: '请先登录', icon: 'none' })
+        this.setData({ submitting: false })
       }
     })
   },
-  _fallbackLocal(payload) {
-    try {
-      mock.addRequest({
-        category: '现场险情',
-        urgency: 2,
-        location: { latitude: this.data.latitude, longitude: this.data.longitude },
-        detail: payload.description,
-        contact: { name: '用户', phone: '' }
+  setMarkerAt(lat, lng, label, color) {
+    const marker = { id: 1, latitude: lat, longitude: lng, width: 24, height: 24, callout: { content: label, color: '#fff', bgColor: color || '#07c160', padding: 4, display: 'ALWAYS' } }
+    this.setData({ latitude: lat, longitude: lng, markers: [marker], hasLocation: true })
+  },
+  onMapTap(e) {
+    const d = (e && e.detail) || {}
+    const lat = d.latitude
+    const lng = d.longitude
+    const usePoint = (typeof lat === 'number' && typeof lng === 'number')
+    const setCandidate = (clat, clng) => {
+      this.setData({ candidateLat: clat, candidateLng: clng })
+      const marker = { id: 1, latitude: clat, longitude: clng, width: 24, height: 24, callout: { content: '候选位置', color: '#fff', bgColor: '#FF8F1F', padding: 4, display: 'ALWAYS' } }
+      this.setData({ markers: [marker] })
+    }
+    if (usePoint) {
+      setCandidate(lat, lng)
+      if (this.data.selectingManual) {
+        this.setData({ selectingManual: false })
+        this.setMarkerAt(lat, lng, '设定位置', '#07c160')
+        wx.showToast({ title: '已设置定位', icon: 'success' })
+      }
+    } else if (this.mapCtx) {
+      this.mapCtx.getCenterLocation({
+        success: (res) => {
+          setCandidate(res.latitude, res.longitude)
+          if (this.data.selectingManual) {
+            this.setData({ selectingManual: false })
+            this.setMarkerAt(res.latitude, res.longitude, '设定位置', '#07c160')
+            wx.showToast({ title: '已设置定位', icon: 'success' })
+          } else {
+            wx.showToast({ title: '已选为候选', icon: 'none' })
+          }
+        },
+        fail: () => wx.showToast({ title: '无法获取位置', icon: 'none' })
       })
-      wx.showToast({ title: '本地已保存', icon: 'success' })
-      this._afterSubmit()
-    } catch (e) {
-      wx.showToast({ title: '提交失败', icon: 'none' })
-      this.setData({ submitting: false })
+    }
+  },
+  onMapLongTap(e) { this.onMapTap(e) },
+  refreshLocation() {
+    wx.getLocation({
+      type: 'gcj02',
+      success: (res) => {
+        const marker = {
+          id: 1,
+          latitude: res.latitude,
+          longitude: res.longitude,
+          width: 24,
+          height: 24,
+          callout: { content: '当前位置', color: '#fff', bgColor: '#07c160', padding: 4, display: 'ALWAYS' }
+        }
+        this.setData({ latitude: res.latitude, longitude: res.longitude, markers: [marker], hasLocation: true })
+        wx.showToast({ title: '定位已更新', icon: 'success' })
+      },
+      fail: () => { wx.showToast({ title: '定位失败', icon: 'none' }) }
+    })
+  },
+  manualSelectOrConfirm() {
+    const candOk = typeof this.data.candidateLat === 'number' && typeof this.data.candidateLng === 'number'
+    if (!this.data.selectingManual) {
+      if (candOk) {
+        this.setMarkerAt(this.data.candidateLat, this.data.candidateLng, '设定位置', '#07c160')
+        wx.showToast({ title: '已设置定位', icon: 'success' })
+      } else {
+        this.setData({ selectingManual: true })
+        wx.showToast({ title: '请点击地图选择位置', icon: 'none' })
+      }
+    } else {
+      if (candOk) {
+        this.setData({ selectingManual: false })
+        this.setMarkerAt(this.data.candidateLat, this.data.candidateLng, '设定位置', '#07c160')
+        wx.showToast({ title: '已设置定位', icon: 'success' })
+      } else {
+        wx.showToast({ title: '请点击地图选择位置', icon: 'none' })
+      }
     }
   },
   _afterSubmit() {

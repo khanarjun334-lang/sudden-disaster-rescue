@@ -12,9 +12,12 @@ Page({
     roleIndex: 0
   },
   onLoad() {
-    const BASE_URL = wx.getStorageSync('BASE_URL') || ''
-    this.BASE_URL = BASE_URL
-    this.setData({ hasBackend: !!BASE_URL })
+    const cur = wx.getStorageSync('BASE_URL') || ''
+    const base = cur && typeof cur === 'String' ? cur : 'http://localhost:8080'
+    //const base = cur && typeof cur === 'string' ? cur : 'https://885250kz39la.vicp.fun'
+    if (!cur) wx.setStorageSync('BASE_URL', base)
+    this.BASE_URL = wx.getStorageSync('BASE_URL')
+    this.setData({ hasBackend: !!this.BASE_URL })
   },
   // 切换登录方式
   chooseMethod(e) {
@@ -27,6 +30,7 @@ Page({
   onInputPhone(e) { this.setData({ phone: e.detail.value }) },
   onInputCode(e) { this.setData({ code: e.detail.value }) },
   onRoleChange(e) { this.setData({ roleIndex: Number(e.detail.value || 0) }) },
+  goRegister() { wx.navigateTo({ url: '/pages/login/register/register' }) },
 
   // 登录结果处理
   _finishLogin({ uid, userInfo = {}, role = 'user', token = '' }) {
@@ -48,29 +52,26 @@ Page({
     if (!username || !password) { wx.showToast({ title: '请输入用户名和密码', icon: 'none' }); return }
     if (this.BASE_URL) {
       wx.request({
-        url: `${this.BASE_URL}/api/login/password`,
+        url: `${this.BASE_URL}/api/auth/password/login`,
         method: 'POST',
-        data: { username, password },
+        data: { login: username, password },
         header: { 'content-type': 'application/json' },
         success: (res) => {
-          const data = res.data || {}
-          const uid = data.uid || ('u_' + Date.now())
-          const role = data.role || 'user'
-          const userInfo = data.userInfo || { nickName: username }
-          this._finishLogin({ uid, userInfo, role, token: data.token || '' })
+          const result = res.data || {}
+          const payload = result.data || {}
+          const uid = payload.userId || ('u_' + Date.now())
+          const role = payload.role || '用户'
+          const token = payload.tokenValue || payload.token || ''
+          const userInfo = { nickName: username }
+          if (token) wx.setStorageSync('satoken', token)
+          if (uid) wx.setStorageSync('uid', uid)
+          this._finishLogin({ uid, userInfo, role, token })
         },
-        fail: () => this._fallbackPassword()
+        fail: () => wx.showToast({ title: '登录失败', icon: 'none' })
       })
     } else {
-      this._fallbackPassword()
+      wx.showToast({ title: '后端未配置', icon: 'none' })
     }
-  },
-  _fallbackPassword() {
-    const { username, roleOptions, roleIndex } = this.data
-    const uid = 'u_' + Date.now()
-    const userInfo = { nickName: username }
-    const role = roleOptions[roleIndex]
-    this._finishLogin({ uid, userInfo, role })
   },
 
   // 微信登录
@@ -80,40 +81,29 @@ Page({
         const code = loginRes.code
         if (this.BASE_URL) {
           wx.request({
-            url: `${this.BASE_URL}/api/login/wechat`,
+            url: `${this.BASE_URL}/api/auth/wechat/mp/login`,
             method: 'POST',
-            data: { code },
+            data: { jsCode: code },
             header: { 'content-type': 'application/json' },
             success: (res) => {
-              const data = res.data || {}
-              const uid = data.uid || ('u_' + Date.now())
-              const role = data.role || 'user'
-              const userInfo = data.userInfo || {}
-              this._finishLogin({ uid, userInfo, role, token: data.token || '' })
+              const result = res.data || {}
+              const payload = result.data || {}
+              const uid = payload.userId || ('u_' + Date.now())
+              const role = payload.role || '用户'
+              const token = payload.tokenValue || payload.token || ''
+              const userInfo = {}
+              if (token) wx.setStorageSync('satoken', token)
+              if (uid) wx.setStorageSync('uid', uid)
+              this._finishLogin({ uid, userInfo, role, token })
             },
-            fail: () => this._fallbackWeChat()
+            fail: () => wx.showToast({ title: '微信登录失败', icon: 'none' })
           })
         } else {
-          this._fallbackWeChat()
+          wx.showToast({ title: '后端未配置', icon: 'none' })
         }
       },
       fail: () => wx.showToast({ title: '微信登录失败', icon: 'none' })
     })
-  },
-  _fallbackWeChat() {
-    // 无后端时，尝试获取头像昵称用于展示
-    const setDefault = (info = {}) => {
-      const uid = 'u_' + Date.now()
-      const role = this.data.roleOptions[this.data.roleIndex]
-      this._finishLogin({ uid, userInfo: info, role })
-    }
-    if (wx.getUserProfile) {
-      wx.getUserProfile({ desc: '用于完善个人信息' })
-        .then(res => setDefault(res.userInfo || {}))
-        .catch(() => setDefault({}))
-    } else {
-      setDefault({})
-    }
   },
 
   // 发送短信验证码
@@ -124,16 +114,16 @@ Page({
     this.setData({ sending: true })
     if (this.BASE_URL) {
       wx.request({
-        url: `${this.BASE_URL}/api/sms/send`,
+        url: `${this.BASE_URL}/api/auth/sms/send`,
         method: 'POST',
-        data: { phone },
+        data: { countryCode: '86', phone, scene: 'login' },
         header: { 'content-type': 'application/json' },
         success: () => { wx.showToast({ title: '验证码已发送', icon: 'success' }); this._startCountdown() },
-        fail: () => { wx.showToast({ title: '发送失败，使用模拟', icon: 'none' }); this._startCountdown() }
+        fail: () => { wx.showToast({ title: '发送失败', icon: 'none' }); this.setData({ sending: false }) }
       })
     } else {
-      wx.showToast({ title: '验证码已发送(模拟)', icon: 'success' })
-      this._startCountdown()
+      wx.showToast({ title: '后端未配置', icon: 'none' })
+      this.setData({ sending: false })
     }
   },
   _startCountdown() {
@@ -153,27 +143,25 @@ Page({
     if (!code) { wx.showToast({ title: '请输入验证码', icon: 'none' }); return }
     if (this.BASE_URL) {
       wx.request({
-        url: `${this.BASE_URL}/api/login/sms`,
+        url: `${this.BASE_URL}/api/auth/sms/login`,
         method: 'POST',
-        data: { phone, code },
+        data: { countryCode: '86', phone, code },
         header: { 'content-type': 'application/json' },
         success: (res) => {
-          const data = res.data || {}
-          const uid = data.uid || ('u_' + Date.now())
-          const role = data.role || 'user'
-          const userInfo = data.userInfo || {}
-          this._finishLogin({ uid, userInfo, role, token: data.token || '' })
+          const result = res.data || {}
+          const payload = result.data || {}
+          const uid = payload.userId || ('u_' + Date.now())
+          const role = payload.role || '用户'
+          const token = payload.tokenValue || payload.token || ''
+          const userInfo = {}
+          if (token) wx.setStorageSync('satoken', token)
+          if (uid) wx.setStorageSync('uid', uid)
+          this._finishLogin({ uid, userInfo, role, token })
         },
-        fail: () => this._fallbackSms()
+        fail: () => wx.showToast({ title: '登录失败', icon: 'none' })
       })
     } else {
-      this._fallbackSms()
+      wx.showToast({ title: '后端未配置', icon: 'none' })
     }
-  },
-  _fallbackSms() {
-    const uid = 'u_' + Date.now()
-    const role = this.data.roleOptions[this.data.roleIndex]
-    const userInfo = { phone: this.data.phone }
-    this._finishLogin({ uid, userInfo, role })
   }
 })

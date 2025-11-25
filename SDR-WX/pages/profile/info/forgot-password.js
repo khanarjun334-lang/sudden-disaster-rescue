@@ -1,8 +1,9 @@
 Page({
-  data: { phone: '', code: '', challengeId: '', sending: false, countdown: 0, submitting: false, error: '', pwd1: '', pwd2: '', BASE_URL: '' },
+  data: { phone: '', code: '', sending: false, countdown: 0, submitting: false, error: '', pwd1: '', pwd2: '', BASE_URL: '' },
   onShow() {
     const ui = wx.getStorageSync('userInfo') || {}
-    this.setData({ phone: ui.phone || '' })
+    const base = wx.getStorageSync('BASE_URL') || ''
+    this.setData({ phone: ui.phone || '', BASE_URL: base })
   },
   onInputCode(e) { this.setData({ code: e.detail.value }) },
   onInputPwd1(e) { this.setData({ pwd1: e.detail.value }) },
@@ -12,10 +13,9 @@ Page({
     if (!this.data.phone) { wx.showToast({ title: '未绑定手机号', icon: 'none' }); return }
     this.setData({ sending: true, error: '' })
     try {
-      let challengeId = ''
-      if (this.data.BASE_URL) { const r = await this._post(`${this.data.BASE_URL}/api/sms/send`, { phone: this.data.phone, scene: 'reset' }); challengeId = r.challengeId }
-      else { const code = '' + Math.floor(100000 + Math.random() * 900000); challengeId = 'mock-' + Date.now(); wx.setStorageSync('sms_reset', { challengeId, code, expireAt: Date.now() + 3 * 60 * 1000 }); wx.showToast({ title: `验证码：${code}`, icon: 'none', duration: 2500 }) }
-      this.setData({ challengeId }); this._startCountdown()
+      if (!this.data.BASE_URL) throw new Error('后端未配置')
+      await this._post(`${this.data.BASE_URL}/api/auth/sms/send`, { countryCode: '86', phone: this.data.phone, scene: 'reset' })
+      this._startCountdown()
     } catch (e) { this.setData({ error: (e && e.message) || '发送验证码失败' }) }
     finally { this.setData({ sending: false }) }
   },
@@ -27,19 +27,14 @@ Page({
   },
   async submit() {
     const ui = wx.getStorageSync('userInfo') || {}
-    const { challengeId, code, pwd1, pwd2 } = this.data
+    const { code, pwd1, pwd2 } = this.data
     const err = this._validate(code, pwd1, pwd2)
     if (err) { this.setData({ error: err }); wx.showToast({ title: err, icon: 'none' }); return }
     this.setData({ submitting: true, error: '' })
     try {
-      if (this.data.BASE_URL) {
-        await this._post(`${this.data.BASE_URL}/api/user/reset-password`, { uid: ui.uid || ui.openId || 'local-uid', username: ui.username || '', challengeId, code, newPassword: pwd1 })
-      } else {
-        const s = wx.getStorageSync('sms_reset') || {}; const now = Date.now();
-        const ok = s.challengeId === challengeId && s.code === code && s.expireAt > now;
-        if (!ok) throw new Error('验证码不正确或已过期')
-        wx.setStorageSync('userInfo', Object.assign({}, ui, { password: pwd1 })); wx.removeStorageSync('sms_reset')
-      }
+      if (!this.data.BASE_URL) { throw new Error('后端未配置') }
+      const phone = (this.data.phone || '').replace(/^86/, '')
+      await this._post(`${this.data.BASE_URL}/api/users/password/reset-by-sms`, { countryCode: '86', phone, code, newPassword: pwd1 })
       wx.showToast({ title: '密码已重置', icon: 'success' });
       setTimeout(() => wx.navigateBack(), 300)
     } catch (e) { this.setData({ submitting: false, error: (e && e.message) || '重置失败' }) }

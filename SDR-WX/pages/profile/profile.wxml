@@ -4,10 +4,14 @@
     <!-- 顶部只读用户信息展示 -->
     <view class="card user-card">
       <block wx:if="{{hasUserInfo}}">
-        <open-data type="userAvatarUrl" class="avatar"></open-data>
+        <block wx:if="{{userInfo && userInfo.avatarUrl}}">
+          <image class="avatar" src="{{userInfo.avatarUrl}}"></image>
+        </block>
+        <block wx:else>
+          <open-data type="userAvatarUrl" class="avatar"></open-data>
+        </block>
         <view class="user-right">
-          <open-data wx:if="{{canOpenData}}" type="userNickName" class="name"></open-data>
-          <text wx:else class="name">{{displayName}}</text>
+          <text class="name">{{displayName}}</text>
         </view>
       </block>
       <block wx:else>
@@ -33,7 +37,12 @@
     </view>
 
     <view class="footer">
-      <button class="logout-btn" type="warn" bindtap="logout">退出登录</button>
+      <block wx:if="{{hasUserInfo}}">
+        <button class="logout-btn" type="warn" bindtap="logout">退出登录</button>
+      </block>
+      <block wx:else>
+        <button class="logout-btn" type="primary" bindtap="toLogin">去登录</button>
+      </block>
     </view>
   </view>
 </scroll-view>

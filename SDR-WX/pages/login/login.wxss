@@ -8,11 +8,17 @@ page { height: 100vh; display: flex; flex-direction: column; }
 .flex { flex: 1; }
 .picker { padding: 10px; background:#f7f7f7; border-radius:8px; }
 .tip { color:#999; font-size:12px; }
+.footer { padding: 8px 16px; }
+.footer .link { background:#fff; border:1px solid #eee; color:#333; }
+.register-bar { padding: 8px 16px; display:flex; justify-content:center; }
+.link { background:#fff; border:1px solid #eee; color:#333; }
 
 /* 顶部分段按钮选择 */
 .tabs { display:flex; gap:16px; justify-content:center; align-items:center; flex-direction: row; }
 .tabs.circles { padding: 8px 4px; }
 .circle-wrap { display:flex; flex-direction:column; align-items:center; gap:6px; }
 .circle-btn { width:64px; height:64px; min-width:64px; min-height:64px; border-radius:50%; border:1px solid #eaeaea; background:#f7f7f7; color:#333; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 2px 6px rgba(0,0,0,0.06); padding:0; margin:0; }
-.circle-btn.active { background:#07c160; color:#fff; border-color:#07c160; box-shadow:0 4px 10px rgba(7,193,96,0.3); }
+.circle-icon { width:36px; height:36px; }
+.circle-btn.active { background:#e9f9f1; color:#07c160; border-color:#07c160; box-shadow:0 4px 10px rgba(7,193,96,0.15); }
+.circle-btn.active .circle-icon { transform: scale(1.05); }
 .circle-label { font-size:12px; color:#666; }

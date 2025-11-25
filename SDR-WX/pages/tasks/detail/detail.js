@@ -28,8 +28,6 @@ const TENCENT_MAP_KEY = ''
 const AMAP_KEY = ''
 const BAIDU_AK = ''
 
-const mock = require('../../../utils/mock.js')
-
 Page({
   data: {
     task: {},
@@ -44,17 +42,12 @@ Page({
   },
   onLoad(options) {
     const id = options && options.id ? decodeURIComponent(options.id) : ''
-    let task = {}
-    if (id) {
-      const list = (mock.getRescueTasks ? mock.getRescueTasks() : [])
-      task = list.find(it => it.id === id) || {}
-    }
-    const loc = task.location || {}
     const dest = {
-      latitude: Number(options.latitude || loc.latitude || 0),
-      longitude: Number(options.longitude || loc.longitude || 0),
-      name: options.address || loc.address || loc.name || '目的地'
+      latitude: Number(options.latitude || 0),
+      longitude: Number(options.longitude || 0),
+      name: options.address || '目的地'
     }
+    const task = { id, status: options.status || '', detail: options.detail || '', createdAt: options.createdAt || '' }
     const platform = (wx.getDeviceInfo && wx.getDeviceInfo().platform) || (wx.getSystemInfoSync().platform) || ''
     const isDevtools = platform === 'devtools'
     this.setData({ task, dest, isDevtools })

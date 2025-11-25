@@ -1,0 +1,11 @@
+<navigation-bar title="注册" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+<scroll-view class="scrollarea" scroll-y>
+  <view class="card">
+    <view class="title">创建账户</view>
+    <input class="input" placeholder="用户名" value="{{username}}" bindinput="onInputUsername" />
+    <input class="input" password placeholder="密码" value="{{password}}" bindinput="onInputPassword" />
+    <input class="input" password placeholder="确认密码" value="{{confirm}}" bindinput="onInputConfirm" />
+    <input class="input" placeholder="手机号(可选)" value="{{phone}}" bindinput="onInputPhone" />
+    <button type="primary" bindtap="submit">注册</button>
+  </view>
+</scroll-view>
