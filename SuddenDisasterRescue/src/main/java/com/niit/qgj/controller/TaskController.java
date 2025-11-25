@@ -2,6 +2,7 @@ package com.niit.qgj.controller;
 
 import com.niit.qgj.common.Result;
 import com.niit.qgj.entity.Task;
+import com.niit.qgj.entity.User;
 import com.niit.qgj.service.TaskService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -12,6 +13,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import cn.dev33.satoken.stp.StpUtil;
 
 @RestController
 @RequestMapping("/api/tasks")
@@ -33,6 +35,16 @@ public class TaskController {
     @Operation(summary = "创建任务")
     public Result<Task> create(@RequestBody @Valid Task entity) {
         if (entity == null) return Result.fail(400, "请求体不能为空");
+        try {
+            if (entity.getCreatedByUser() == null || entity.getCreatedByUser().getId() == null) {
+                Long uid = null;
+                try { uid = StpUtil.getLoginIdAsLong(); } catch (Exception ignored) {}
+                if (uid == null) uid = 1L;
+                User u = new User();
+                u.setId(uid);
+                entity.setCreatedByUser(u);
+            }
+        } catch (Exception ignored) {}
         return Result.ok(service.create(entity));
     }
     @PutMapping("/update/{id}")
