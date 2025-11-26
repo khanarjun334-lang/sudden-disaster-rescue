@@ -31,7 +31,8 @@ import java.sql.SQLException;
         AssignmentType.class,
         CommandStatus.class,
         UserType.class,
-        UserStatus.class
+        UserStatus.class,
+        com.niit.qgj.entity.enums.VolunteerApplicationStatus.class
 })
 public class LowercaseEnumTypeHandler<E extends Enum<E>> extends BaseTypeHandler<E> {
 
@@ -171,6 +172,17 @@ public class LowercaseEnumTypeHandler<E extends Enum<E>> extends BaseTypeHandler
                 if (e.equals("in_progress")) return (E) EventStatus.处置进行中;
                 if (e.equals("resolved")) return (E) EventStatus.已处置完成待关闭;
                 if (e.equals("closed")) return (E) EventStatus.已关闭并归档;
+            }
+
+            if (type == com.niit.qgj.entity.enums.VolunteerApplicationStatus.class) {
+                String e = raw.toLowerCase();
+                if (e.equals("pending")) return (E) com.niit.qgj.entity.enums.VolunteerApplicationStatus.待审核;
+                if (e.equals("approved")) return (E) com.niit.qgj.entity.enums.VolunteerApplicationStatus.已通过;
+                if (e.equals("rejected")) return (E) com.niit.qgj.entity.enums.VolunteerApplicationStatus.已拒绝;
+                String r = raw.replace(" ", "");
+                if (r.contains("待审")) return (E) com.niit.qgj.entity.enums.VolunteerApplicationStatus.待审核;
+                if (r.contains("通过")) return (E) com.niit.qgj.entity.enums.VolunteerApplicationStatus.已通过;
+                if (r.contains("拒绝") || r.contains("驳回")) return (E) com.niit.qgj.entity.enums.VolunteerApplicationStatus.已拒绝;
             }
 
             // 最后兜底：无法识别则返回 null（由业务层处理）
