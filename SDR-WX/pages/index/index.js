@@ -106,15 +106,29 @@ Page({
           method: 'POST',
           data: payload,
           header: Object.assign({ 'content-type': 'application/json' }, token ? { satoken: token, Authorization: `Bearer ${token}` } : {}),
-          success: () => {
-            wx.showToast({ title: '已提交', icon: 'success' })
-            this._afterSubmit()
+          success: (res) => {
+            const code = Number((res && res.statusCode) || 200)
+            const body = res && res.data || {}
+            const app = getApp()
+            if (code === 401 || Number(body && body.code) === 401) {
+              this.setData({ submitting: false })
+              app.handleAuthFailure()
+              return
+            }
+            if (code >= 200 && code < 300) {
+              wx.showToast({ title: '已提交', icon: 'success' })
+              this._afterSubmit()
+            } else {
+              wx.showToast({ title: '提交失败', icon: 'none' })
+              this.setData({ submitting: false })
+            }
           },
           fail: () => { wx.showToast({ title: '提交失败', icon: 'none' }); this.setData({ submitting: false }) }
         })
       } else {
         wx.showToast({ title: '请先登录', icon: 'none' })
         this.setData({ submitting: false })
+        const app = getApp(); app.handleAuthFailure()
       }
     })
   },

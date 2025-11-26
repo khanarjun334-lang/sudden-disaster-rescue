@@ -16,5 +16,16 @@ App({
     if (this.isLoggedIn()) return true
     wx.navigateTo({ url: '/pages/login/login' })
     return false
+  },
+  handleAuthFailure() {
+    try {
+      wx.removeStorageSync('satoken')
+      wx.removeStorageSync('token')
+      wx.removeStorageSync('uid')
+      wx.removeStorageSync('role')
+      wx.removeStorageSync('userInfo')
+    } catch (e) {}
+    try { wx.showToast({ title: '登录已过期，请重新登录', icon: 'none' }) } catch (e) {}
+    wx.navigateTo({ url: '/pages/login/login' })
   }
 })

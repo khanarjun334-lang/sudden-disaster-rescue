@@ -12,42 +12,64 @@ Page({
     const uid = wx.getStorageSync('uid') || ''
     if (!BASE_URL) { wx.showToast({ title: '后端未配置', icon: 'none' }); return }
     wx.request({
-      url: `${BASE_URL}/api/tasks/getAll`,
+      url: `${BASE_URL}/api/tasks/my-items`,
       method: 'GET',
       header: token ? { satoken: token, Authorization: `Bearer ${token}` } : {},
       success: (res) => {
+        if (res && Number(res.statusCode) === 401) {
+          this.setData({ authorized: false, list: [] })
+          const app = getApp(); app.handleAuthFailure();
+          return
+        }
+        if (res && Number(res.statusCode) === 404) {
+          wx.showToast({ title: '接口未部署或服务未重启', icon: 'none' })
+          this.setData({ list: [] })
+          return
+        }
         const result = res.data || {}
+        if (result && Number(result.code) === 401) {
+          this.setData({ authorized: false, list: [] })
+          const app = getApp(); app.handleAuthFailure();
+          return
+        }
         const arr = Array.isArray(result.data) ? result.data : []
-        const listBase = arr.map(t => ({
-          id: t.id,
-          status: t.status || '',
-          createdAt: t.createdAt || '',
-          detail: t.description || (t.event && t.event.title) || '',
-          location: {
-            latitude: t.event && Number(t.event.centerLatitude) || 0,
-            longitude: t.event && Number(t.event.centerLongitude) || 0,
-            address: (t.event && t.event.address) || ''
+        const norm = (s) => {
+          const v = String(s || '').trim()
+          if (!v) return ''
+          const map = {
+            'assigned': '已指派执行人',
+            'in_progress': '执行中',
+            'completed': '已完成',
+            'cancelled': '已取消',
+            'rejected': '已拒绝',
+            'created': '已创建待处置'
           }
-        }))
-        if (!uid) { this.setData({ list: listBase }); return }
-        wx.request({
-          url: `${BASE_URL}/api/task-assignments/getAll`,
-          method: 'GET',
-          header: token ? { satoken: token, Authorization: `Bearer ${token}` } : {},
-          success: (res2) => {
-            const r2 = res2.data || {}
-            const a2 = Array.isArray(r2.data) ? r2.data : []
-            const myIds = {}
-            a2.forEach(a => {
-              const au = a && a.assigneeUser
-              const tid = a && a.task && a.task.id
-              if (au && String(au.id) === String(uid) && tid != null) { myIds[String(tid)] = true }
-            })
-            const merged = listBase.map(it => Object.assign({}, it, { mine: !!myIds[String(it.id)] }))
-            this.setData({ list: merged })
-          },
-          fail: () => { this.setData({ list: listBase }) }
+          return map[v] || v
+        }
+        const byTask = {}
+        arr.forEach(x => {
+          const tid = (x && (x.taskId || (x.task && x.task.id) || x.id))
+          if (tid == null) return
+          const candidate = {
+            id: tid,
+            status: norm(x.taskStatus || x.assignmentStatus || ''),
+            createdAt: (x.taskCreatedAt || x.assignmentCreatedAt || ''),
+            detail: (x.taskDescription || x.eventTitle || ''),
+            location: {
+              latitude: Number(x.centerLatitude || (x.event && x.event.centerLatitude) || 0) || 0,
+              longitude: Number(x.centerLongitude || (x.event && x.event.centerLongitude) || 0) || 0,
+              address: ''
+            },
+            mine: true,
+            teamName: x.teamName || '',
+            roleHint: x.roleHint || ''
+          }
+          const old = byTask[String(tid)]
+          const prio = (s) => (s === '执行中' ? 3 : s === '已接受' ? 2 : s === '已指派执行人' ? 1 : 0)
+          if (!old || prio(candidate.status) > prio(old.status)) { byTask[String(tid)] = candidate }
         })
+        const list = Object.keys(byTask).map(k => byTask[k])
+        this.setData({ list })
       },
       fail: () => { wx.showToast({ title: '获取任务失败', icon: 'none' }) }
     })

@@ -47,7 +47,20 @@ Page({
       longitude: Number(options.longitude || 0),
       name: options.address || '目的地'
     }
-    const task = { id, status: options.status || '', detail: options.detail || '', createdAt: options.createdAt || '' }
+    const norm = (s) => {
+      const v = String(s || '').trim()
+      if (!v) return ''
+      const map = {
+        'assigned': '已指派执行人',
+        'in_progress': '执行中',
+        'completed': '已完成',
+        'cancelled': '已取消',
+        'rejected': '已拒绝',
+        'created': '已创建待处置'
+      }
+      return map[v] || v
+    }
+    const task = { id, status: norm(options.status || ''), detail: (options.detail ? decodeURIComponent(options.detail) : ''), createdAt: options.createdAt || '' }
     const platform = (wx.getDeviceInfo && wx.getDeviceInfo().platform) || (wx.getSystemInfoSync().platform) || ''
     const isDevtools = platform === 'devtools'
     this.setData({ task, dest, isDevtools })

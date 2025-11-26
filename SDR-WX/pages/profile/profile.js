@@ -12,21 +12,29 @@ Page({
   },
   onShow() {
     const base = wx.getStorageSync('BASE_URL') || ''
-    const ui0 = wx.getStorageSync('userInfo') || null
+    const app = getApp()
+    const logged = app && app.isLoggedIn && app.isLoggedIn()
+    const ui0 = logged ? (wx.getStorageSync('userInfo') || null) : null
     const avatar0 = (ui0 && ui0.avatarUrl) || ''
     const full0 = avatar0 ? (avatar0.startsWith('http') ? avatar0 : (base ? `${base}${avatar0}` : avatar0)) : ''
     const ui = ui0 ? Object.assign({}, ui0, full0 ? { avatarUrl: full0 } : {}) : null
     const name = (ui && (ui.username || ui.nickname || ui.nickName)) || '游客'
-    this.setData({ userInfo: ui, displayName: name, hasUserInfo: !!ui })
+    this.setData({ userInfo: ui, displayName: name, hasUserInfo: !!ui && !!logged })
     const uid = wx.getStorageSync('uid') || ''
     const token = wx.getStorageSync('satoken') || wx.getStorageSync('token') || ''
-    if (base && uid) {
+    if (base && uid && token) {
       const header = Object.assign({}, token ? { satoken: token, Authorization: `Bearer ${token}` } : {})
       wx.request({
         url: `${base}/api/users/getById/${uid}`,
         method: 'GET',
         header,
         success: (res) => {
+          const code = Number((res && res.statusCode) || 200)
+          if (code === 401) {
+            const app = getApp(); app.handleAuthFailure();
+            this.setData({ userInfo: null, displayName: '游客', hasUserInfo: false })
+            return
+          }
           const data = (res.data && res.data.data) || {}
           const avatar = data.avatarUrl || ''
           const full = avatar ? (avatar.startsWith('http') ? avatar : `${base}${avatar}`) : ''
