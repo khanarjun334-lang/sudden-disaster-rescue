@@ -27,9 +27,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 
 import javax.validation.Valid;
 import java.util.Locale;
@@ -71,19 +74,23 @@ public class AuthController {
 
     // ===================== 微信小程序登录 =====================
     @PostMapping("/wechat/mp/login")
-    public Result<Map<String, Object>> wechatMpLogin(@RequestBody @Valid WechatLoginRequest req) {
+    @Transactional
+    public ResponseEntity<Result<Map<String, Object>>> wechatMpLogin(@RequestBody @Valid WechatLoginRequest req) {
         Locale locale = LocaleContextHolder.getLocale();
         if (!wechatEnabled) {
-            return Result.fail(503, msg(locale, "auth.provider_disabled"));
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Result.fail(503, msg(locale, "auth.provider_disabled")));
         }
         if (!StringUtils.hasText(req.getJsCode())) {
-            return Result.fail(400, msg(locale, "auth.js_code_missing"));
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Result.fail(400, msg(locale, "auth.js_code_missing")));
         }
         WxSession s;
         try {
             s = weChatMpService.jscode2session(req.getJsCode());
         } catch (Exception e) {
-            return Result.fail(502, msg(locale, "auth.wechat_exchange_failed"));
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body(Result.fail(502, msg(locale, "auth.wechat_exchange_failed")));
         }
         String provider = "WECHAT_MP";
         Optional<OauthAccount> exist = oauthAccountDao.findByProviderAndOpenId(provider, s.getOpenId());
@@ -106,7 +113,7 @@ public class AuthController {
                     .userType(UserType.用户)
                     .status(UserStatus.正常可用)
                     .build();
-            userDao.insert(newUser);
+            int n1 = userDao.insert(newUser);
             OauthAccount oa = OauthAccount.builder()
                     .user(newUser)
                     .provider(provider)
@@ -114,12 +121,17 @@ public class AuthController {
                     .unionId(s.getUnionId())
                     .sessionKey(s.getSessionKey())
                     .build();
-            oauthAccountDao.insert(oa);
+            int n2 = oauthAccountDao.insert(oa);
+            if (n1 <= 0 || n2 <= 0) {
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                        .body(Result.fail(500, msg(locale, "创建用户失败")));
+            }
             loginUser = newUser;
         }
 
         if (loginUser.getStatus() == UserStatus.已禁用) {
-            return Result.fail(403, msg(locale, "auth.user_disabled"));
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Result.fail(403, msg(locale, "auth.user_disabled")));
         }
 
         StpUtil.login(loginUser.getId());
@@ -129,37 +141,43 @@ public class AuthController {
         payload1.put("tokenValue", tokenInfo.getTokenValue());
         payload1.put("userId", loginUser.getId());
         payload1.put("role", loginUser.getUserType().name().toLowerCase());
-        return Result.ok(payload1);
+        return ResponseEntity.ok(Result.ok(payload1));
     }
 
     // ===================== 短信验证码发送/登录 =====================
 
     @PostMapping("/sms/send")
-    public Result<Void> sendSms(@RequestBody @Valid SmsSendRequest req) {
+    public ResponseEntity<Result<Void>> sendSms(@RequestBody @Valid SmsSendRequest req) {
         Locale locale = LocaleContextHolder.getLocale();
         if (!smsEnabled) {
-            return Result.fail(503, msg(locale, "auth.provider_disabled"));
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Result.fail(503, msg(locale, "auth.provider_disabled")));
         }
         if (!StringUtils.hasText(req.getCountryCode()) || !StringUtils.hasText(req.getPhone())) {
-            return Result.fail(400, msg(locale, "auth.phone_missing"));
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Result.fail(400, msg(locale, "auth.phone_missing")));
         }
         if (!smsCodeService.canSend(req.getCountryCode(), req.getPhone())) {
-            return Result.fail(429, msg(locale, "auth.sms_too_frequent"));
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(Result.fail(429, msg(locale, "auth.sms_too_frequent")));
         }
         String scene = req.getScene() == null ? "login" : req.getScene();
         smsCodeService.sendCode(req.getCountryCode(), req.getPhone(), scene);
-        return Result.ok();
+        return ResponseEntity.ok(Result.ok());
     }
 
     @PostMapping("/sms/login")
-    public Result<Map<String, Object>> smsLogin(@RequestBody @Valid SmsLoginRequest req) {
+    @Transactional
+    public ResponseEntity<Result<Map<String, Object>>> smsLogin(@RequestBody @Valid SmsLoginRequest req) {
         Locale locale = LocaleContextHolder.getLocale();
         if (!smsEnabled) {
-            return Result.fail(503, msg(locale, "auth.provider_disabled"));
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Result.fail(503, msg(locale, "auth.provider_disabled")));
         }
         boolean ok = smsCodeService.verifyCode(req.getCountryCode(), req.getPhone(), req.getCode());
         if (!ok) {
-            return Result.fail(400, msg(locale, "auth.invalid_sms_code"));
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Result.fail(400, msg(locale, "auth.invalid_sms_code")));
         }
         // 找用户，不存在则创建普通用户
         Optional<User> ou = userDao.findByPhone(req.getCountryCode() + req.getPhone());
@@ -167,7 +185,8 @@ public class AuthController {
         if (ou.isPresent()) {
             u = ou.get();
             if (u.getStatus() == UserStatus.已禁用) {
-                return Result.fail(403, msg(locale, "auth.user_disabled"));
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Result.fail(403, msg(locale, "auth.user_disabled")));
             }
         } else {
             String username = "u_" + UUID.randomUUID().toString().substring(0, 8);
@@ -180,7 +199,11 @@ public class AuthController {
                     .userType(UserType.用户)
                     .status(UserStatus.正常可用)
                     .build();
-            userDao.insert(newUser);
+            int n = userDao.insert(newUser);
+            if (n <= 0) {
+                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                        .body(Result.fail(500, msg(locale, "创建用户失败")));
+            }
             u = newUser;
         }
         StpUtil.login(u.getId());
@@ -190,49 +213,60 @@ public class AuthController {
         payload2.put("tokenValue", tokenInfo.getTokenValue());
         payload2.put("userId", u.getId());
         payload2.put("role", u.getUserType().name().toLowerCase());
-        return Result.ok(payload2);
+        return ResponseEntity.ok(Result.ok(payload2));
     }
 
 
     // ===================== 密码注册与登录 =====================
     @PostMapping("/password/register")
+    @Transactional
     public Result<User> passwordRegister(@RequestBody @Valid PasswordRegisterRequest req) {
         Locale locale = LocaleContextHolder.getLocale();
-        if (userDao.findByUsername(req.getUsername()).isPresent()) {
+        String username = req.getUsername().trim();
+        String nickname = StringUtils.hasText(req.getNickname()) ? req.getNickname().trim() : username;
+        String phone = StringUtils.hasText(req.getPhone()) ? req.getPhone().trim() : null;
+        String email = StringUtils.hasText(req.getEmail()) ? req.getEmail().trim() : null;
+        if (userDao.findByUsername(username).isPresent()) {
             return Result.fail(409, msg(locale, "用户名已存在"));
         }
-        if (StringUtils.hasText(req.getPhone()) && userDao.findByPhone(req.getPhone()).isPresent()) {
+        if (StringUtils.hasText(phone) && userDao.findByPhone(phone).isPresent()) {
             return Result.fail(409, msg(locale, "改手机号已绑定别的账户"));
         }
-        if (StringUtils.hasText(req.getEmail()) && userDao.findByEmail(req.getEmail()).isPresent()) {
+        if (StringUtils.hasText(email) && userDao.findByEmail(email).isPresent()) {
             return Result.fail(409, msg(locale, "该邮箱已绑定别的账号"));
         }
         User u = User.builder()
-                .username(req.getUsername())
-                .nickname(StringUtils.hasText(req.getNickname()) ? req.getNickname() : req.getUsername())
-                .phone(req.getPhone())
-                .email(req.getEmail())
+                .username(username)
+                .nickname(nickname)
+                .phone(phone)
+                .email(email)
                 .passwordHash(passwordEncoder.encode(req.getPassword()))
                 .userType(UserType.用户)
                 .status(UserStatus.正常可用)
                 .build();
-        userDao.insert(u);
+        int n = userDao.insert(u);
+        if (n <= 0) {
+            return Result.fail(500, msg(locale, "注册失败"));
+        }
         return Result.ok(u);
     }
 
     @PostMapping("/password/login")
-    public Result<Map<String, Object>> passwordLogin(@RequestBody @Valid PasswordLoginRequest req) {
+    public ResponseEntity<Result<Map<String, Object>>> passwordLogin(@RequestBody @Valid PasswordLoginRequest req) {
         Locale locale = LocaleContextHolder.getLocale();
         Optional<User> ou = userDao.findByLogin(req.getLogin());
         if (!ou.isPresent()) {
-            return Result.fail(404, msg(locale, "用户名不存在"));
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Result.fail(404, msg(locale, "用户名不存在")));
         }
         User u = ou.get();
         if (!passwordEncoder.matches(req.getPassword(), u.getPasswordHash())) {
-            return Result.fail(401, msg(locale, "密码错误"));
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Result.fail(401, msg(locale, "密码错误")));
         }
         if (u.getStatus() == UserStatus.已禁用) {
-            return Result.fail(403, msg(locale, "账号被禁用、请联系管理员申诉"));
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Result.fail(403, msg(locale, "账号被禁用、请联系管理员申诉")));
         }
         StpUtil.login(u.getId());
         SaTokenInfo tokenInfo = StpUtil.getTokenInfo();
@@ -241,7 +275,7 @@ public class AuthController {
         token.put("tokenValue", tokenInfo.getTokenValue());
         token.put("userId", u.getId());
         token.put("role", u.getUserType().name().toLowerCase());
-        return Result.ok(token);
+        return ResponseEntity.ok(Result.ok(token));
     }
 
     // ===================== 退出登录 =====================
@@ -264,6 +298,7 @@ public class AuthController {
 
     // ===================== 管理员创建（受配置 key 保护） =====================
     @PostMapping("/admin/create")
+    @Transactional
     public Result<User> createAdmin(@RequestBody @Valid AdminCreateRequest req,
                                     @Value("${registration.admin-create-key}") String adminKey) {
         Locale locale = LocaleContextHolder.getLocale();
@@ -282,13 +317,17 @@ public class AuthController {
                 .userType(UserType.管理员)
                 .status(UserStatus.正常可用)
                 .build();
-        userDao.insert(u);
+        int n = userDao.insert(u);
+        if (n <= 0) {
+            return Result.fail(500, msg(locale, "创建管理员失败"));
+        }
         return Result.ok(u);
     }
 
     // ===================== 管理员创建并登录 =====================
     @PostMapping("/admin/register-login")
     @Operation(summary = "管理员注册并登录（单接口原子化）")
+    @Transactional
     public Result<Map<String, Object>> createAdminAndLogin(@RequestBody @Valid AdminCreateRequest req,
                                                            @Value("${registration.admin-create-key}") String adminKey) {
         Locale locale = LocaleContextHolder.getLocale();
@@ -307,7 +346,10 @@ public class AuthController {
                 .userType(UserType.管理员)
                 .status(UserStatus.正常可用)
                 .build();
-        userDao.insert(u);
+        int n = userDao.insert(u);
+        if (n <= 0) {
+            return Result.fail(500, msg(locale, "创建管理员失败"));
+        }
 
         // 直接登录并返回 token 信息
         StpUtil.login(u.getId());
