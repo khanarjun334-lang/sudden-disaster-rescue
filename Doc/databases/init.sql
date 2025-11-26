@@ -254,6 +254,27 @@ CREATE TABLE IF NOT EXISTS `message_record` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='通知记录表（日志）';
 
 -- ========================================
+-- 申请成为志愿者表
+-- ========================================
+CREATE TABLE IF NOT EXISTS `volunteer_application` (
+    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `applicant_user_id` BIGINT UNSIGNED NOT NULL,
+    `status` VARCHAR(16) NOT NULL DEFAULT '申请中',
+    `remark` VARCHAR(512) DEFAULT NULL,
+    `media_urls` TEXT DEFAULT NULL,
+    `reviewed_by_user_id` BIGINT UNSIGNED DEFAULT NULL,
+    `reviewer_comment` VARCHAR(512) DEFAULT NULL,
+    `reviewed_at` DATETIME(6) DEFAULT NULL,
+    `created_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    `updated_at` DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    PRIMARY KEY (`id`),
+    KEY `idx_va_user` (`applicant_user_id`),
+    KEY `idx_va_status` (`status`),
+    CONSTRAINT `fk_va_user` FOREIGN KEY (`applicant_user_id`) REFERENCES `user`(`id`) ON DELETE RESTRICT ON UPDATE RESTRICT,
+    CONSTRAINT `fk_va_reviewer` FOREIGN KEY (`reviewed_by_user_id`) REFERENCES `user`(`id`) ON DELETE SET NULL ON UPDATE RESTRICT
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ========================================
 -- 1. 用户表（含管理员、志愿者、救援队员）
 -- ========================================
 INSERT INTO `user` (`id`, `username`, `nickname`, `phone`, `email`, `password_hash`, `user_type`, `status`) VALUES
