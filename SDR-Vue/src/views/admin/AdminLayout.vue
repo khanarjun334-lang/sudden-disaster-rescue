@@ -346,6 +346,10 @@ onUnmounted(() => {
           <el-icon><List /></el-icon>
           <template #title>任务指派</template>
         </el-menu-item>
+        <el-menu-item index="/admin/volunteer-applications" @click="go('/admin/volunteer-applications')">
+          <el-icon><Document /></el-icon>
+          <template #title>志愿者申请</template>
+        </el-menu-item>
       </el-menu>
     </el-aside>
     <el-container>
