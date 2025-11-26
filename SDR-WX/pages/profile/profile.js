@@ -40,6 +40,10 @@ Page({
           const full = avatar ? (avatar.startsWith('http') ? avatar : `${base}${avatar}`) : ''
           const merged = Object.assign({}, data, full ? { avatarUrl: full } : {})
           try { wx.setStorageSync('userInfo', merged) } catch (e) {}
+          try {
+            const roleVal = merged && (merged.userType || merged.role)
+            if (roleVal) wx.setStorageSync('role', roleVal)
+          } catch (e) {}
           const name2 = (merged && (merged.username || merged.nickname || merged.nickName)) || this.data.displayName
           this.setData({ userInfo: merged, displayName: name2, hasUserInfo: !!merged })
         }

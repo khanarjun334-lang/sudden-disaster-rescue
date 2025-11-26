@@ -1,14 +1,40 @@
 
 
 Page({
-  data: { authorized: false, list: [], sheetOpen: false, applyRemark: '', applyPhotos: [], submitting: false },
+  data: { authorized: false, list: [], sheetOpen: false, applyRemark: '', applyPhotos: [], submitting: false, applyStatus: '', applyReviewComment: '' },
   onShow() {
     const role = wx.getStorageSync('role') || ''
     const authorized = role === 'volunteer' || role === 'rescue' || role === '队伍成员' || role === '志愿者'
     this.setData({ authorized })
-    if (!authorized) return
     const BASE_URL = wx.getStorageSync('BASE_URL') || ''
     const token = wx.getStorageSync('satoken') || wx.getStorageSync('token') || ''
+    if (!authorized) {
+      if (BASE_URL && token) {
+        wx.request({
+          url: `${BASE_URL}/api/volunteer-applications/my`,
+          method: 'GET',
+          header: token ? { satoken: token, Authorization: `Bearer ${token}` } : {},
+          success: (res) => {
+            if (res && Number(res.statusCode) === 401) { const app = getApp(); app.handleAuthFailure(); return }
+            const result = res.data || {}
+            const va = result.data || null
+            const map = { pending: '待审核', approved: '已通过', rejected: '已拒绝' }
+            const s = va ? map[String(va.status || '').trim().toLowerCase()] || (va.status || '') : ''
+            const rc = va && va.reviewerComment ? String(va.reviewerComment) : ''
+            this.setData({ applyStatus: s || '', applyReviewComment: rc })
+            if (String(s) === '已通过') {
+              try { wx.setStorageSync('role', '志愿者') } catch (e) {}
+              this.setData({ authorized: true })
+              this._loadMyTasks(BASE_URL, token)
+            }
+          }
+        })
+      }
+      return
+    }
+    this._loadMyTasks(BASE_URL, token)
+  },
+  _loadMyTasks(BASE_URL, token) {
     const uid = wx.getStorageSync('uid') || ''
     if (!BASE_URL) { wx.showToast({ title: '后端未配置', icon: 'none' }); return }
     wx.request({
@@ -110,14 +136,29 @@ Page({
       })
     }
     Promise.all(photos.map(p => tryUpload(p))).then(urls => {
-      const record = { userId: uid, remark, images: urls, createdAt: new Date().toISOString() }
-      try {
-        const arr = wx.getStorageSync('volunteer_applications') || []
-        arr.push(record)
-        wx.setStorageSync('volunteer_applications', arr)
-      } catch (e) {}
-      wx.showToast({ title: '已提交（占位）', icon: 'success' })
-      this.setData({ submitting: false, sheetOpen: false, applyRemark: '', applyPhotos: [] })
+      wx.request({
+        url: `${BASE_URL}/api/volunteer-applications/create`,
+        method: 'POST',
+        data: { remark, imageUrls: urls },
+        header: Object.assign({ 'content-type': 'application/json' }, token ? { satoken: token, Authorization: `Bearer ${token}` } : {}),
+        success: (res) => {
+          const code = Number((res && res.statusCode) || 200)
+          const body = res && res.data || {}
+          if (code === 401 || Number(body && body.code) === 401) { app.handleAuthFailure(); this.setData({ submitting: false }); return }
+          if (code >= 200 && code < 300 && (body && body.success !== false)) {
+            wx.showToast({ title: '已提交', icon: 'success' })
+            const map = { pending: '待审核', approved: '已通过', rejected: '已拒绝' }
+            const va = body && body.data || {}
+            const s = map[String(va.status || '').trim().toLowerCase()] || (va.status || '')
+            this.setData({ submitting: false, sheetOpen: false, applyRemark: '', applyPhotos: [], applyStatus: s })
+          } else {
+            const msg = (body && body.message) || '提交失败'
+            wx.showToast({ title: String(msg), icon: 'none' })
+            this.setData({ submitting: false })
+          }
+        },
+        fail: () => { wx.showToast({ title: '提交失败', icon: 'none' }); this.setData({ submitting: false }) }
+      })
     }).catch(() => {
       wx.showToast({ title: '提交失败', icon: 'none' })
       this.setData({ submitting: false })

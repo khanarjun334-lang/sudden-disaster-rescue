@@ -2,8 +2,8 @@
 
 Page({
   data: {
-    latitude: 31.2304,
-    longitude: 121.4737,
+    latitude: 21.448281,
+    longitude: 109.175222,
     markers: [],
     sheetOpen: false,
     submitting: false,
@@ -28,6 +28,7 @@ Page({
           callout: { content: '当前位置', color: '#fff', bgColor: '#07c160', padding: 4, display: 'ALWAYS' }
         }
         this.setData({ latitude: res.latitude, longitude: res.longitude, markers: [marker], hasLocation: true })
+        try { wx.setStorageSync('GLOBAL_LOCATION', { latitude: res.latitude, longitude: res.longitude }) } catch (e) {}
       },
       fail: () => {
         const marker = {
@@ -36,9 +37,10 @@ Page({
           longitude: this.data.longitude,
           width: 24,
           height: 24,
-          callout: { content: '未选择定位', color: '#fff', bgColor: '#999', padding: 4, display: 'ALWAYS' }
+          callout: { content: '桂电北海校区', color: '#fff', bgColor: '#999', padding: 4, display: 'ALWAYS' }
         }
         this.setData({ markers: [marker], hasLocation: false })
+        try { wx.setStorageSync('GLOBAL_LOCATION', { latitude: this.data.latitude, longitude: this.data.longitude }) } catch (e) {}
       }
     })
     const uid = wx.getStorageSync('uid') || ''
@@ -61,6 +63,15 @@ Page({
       wx.showToast({ title: '请填写描述', icon: 'none' })
       return
     }
+    const rawLat = Number(this.data.latitude)
+    const rawLng = Number(this.data.longitude)
+    const coordOk = Number.isFinite(rawLat) && Number.isFinite(rawLng) && Math.abs(rawLat) <= 90 && Math.abs(rawLng) <= 180
+    if (!coordOk) {
+      wx.showToast({ title: '坐标无效，请设置定位', icon: 'none' })
+      return
+    }
+    const lat = Math.round(rawLat * 1e6) / 1e6
+    const lng = Math.round(rawLng * 1e6) / 1e6
     this.setData({ submitting: true })
     const app = getApp()
     if (!app.ensureLogin()) { this.setData({ submitting: false }); return }
@@ -93,8 +104,8 @@ Page({
         title: '现场险情',
         description: detail,
         level: 2,
-        latitude: this.data.latitude,
-        longitude: this.data.longitude,
+        latitude: lat,
+        longitude: lng,
         address: '',
         mediaUrls: JSON.stringify(imageUrls),
         status: '待审核待验证'
@@ -135,6 +146,7 @@ Page({
   setMarkerAt(lat, lng, label, color) {
     const marker = { id: 1, latitude: lat, longitude: lng, width: 24, height: 24, callout: { content: label, color: '#fff', bgColor: color || '#07c160', padding: 4, display: 'ALWAYS' } }
     this.setData({ latitude: lat, longitude: lng, markers: [marker], hasLocation: true })
+    try { wx.setStorageSync('GLOBAL_LOCATION', { latitude: lat, longitude: lng }) } catch (e) {}
   },
   onMapTap(e) {
     const d = (e && e.detail) || {}
@@ -183,6 +195,7 @@ Page({
           callout: { content: '当前位置', color: '#fff', bgColor: '#07c160', padding: 4, display: 'ALWAYS' }
         }
         this.setData({ latitude: res.latitude, longitude: res.longitude, markers: [marker], hasLocation: true })
+        try { wx.setStorageSync('GLOBAL_LOCATION', { latitude: res.latitude, longitude: res.longitude }) } catch (e) {}
         wx.showToast({ title: '定位已更新', icon: 'success' })
       },
       fail: () => { wx.showToast({ title: '定位失败', icon: 'none' }) }

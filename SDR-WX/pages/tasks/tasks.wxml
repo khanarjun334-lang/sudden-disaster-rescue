@@ -2,6 +2,8 @@
 <scroll-view class="scrollarea" scroll-y>
   <block wx:if="{{!authorized}}">
     <view class="empty unauthorized">权限不足：请使用志愿者/救援队账号登录</view>
+    <view class="empty" wx:if="{{applyStatus}}">当前申请状态：{{applyStatus}}</view>
+    <view class="empty" wx:if="{{applyStatus==='已拒绝' && applyReviewComment && applyReviewComment.length>0}}">审核备注：{{applyReviewComment}}</view>
     <view class="actions">
       <button type="primary" bindtap="toLogin">去登录</button>
     </view>
@@ -45,6 +47,6 @@
   </view>
   <view class="sheet-actions">
     <button bindtap="closeApplySheet">取消</button>
-    <button type="primary" loading="{{submitting}}" bindtap="submitApplication">提交申请（占位）</button>
+    <button type="primary" loading="{{submitting}}" bindtap="submitApplication">提交申请</button>
   </view>
 </view>

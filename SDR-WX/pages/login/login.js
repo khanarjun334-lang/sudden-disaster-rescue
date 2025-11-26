@@ -13,7 +13,7 @@ Page({
   },
   onLoad() {
     const cur = wx.getStorageSync('BASE_URL') || ''
-    const base = cur && typeof cur === 'String' ? cur : 'http://localhost:8080'
+    const base = cur && typeof cur === 'string' ? cur : 'http://localhost:8080'
     //const base = cur && typeof cur === 'string' ? cur : 'https://885250kz39la.vicp.fun'
     if (!cur) wx.setStorageSync('BASE_URL', base)
     this.BASE_URL = wx.getStorageSync('BASE_URL')
@@ -58,13 +58,35 @@ Page({
         header: { 'content-type': 'application/json' },
         success: (res) => {
           const result = res.data || {}
+          const code = Number(result.code || res.statusCode || 0)
+          const ok = !!result && result.success !== false && code >= 200 && code < 300
+          if (!ok) {
+            const msg = String(result.message || '').trim()
+            if (code === 404 || /不存在/.test(msg)) {
+              wx.showModal({
+                title: '用户不存在',
+                content: '是否前往注册新用户？',
+                confirmText: '去注册',
+                cancelText: '取消',
+                success: (d) => { if (d.confirm) wx.navigateTo({ url: '/pages/login/register/register' }) }
+              })
+            } else if (code === 401 || /密码/.test(msg)) {
+              wx.showToast({ title: '用户名或密码错误', icon: 'none' })
+            } else if (code === 403) {
+              wx.showToast({ title: '账号被禁用', icon: 'none' })
+            } else {
+              wx.showToast({ title: msg || '登录失败', icon: 'none' })
+            }
+            return
+          }
           const payload = result.data || {}
-          const uid = payload.userId || ('u_' + Date.now())
+          const uid = payload.userId
           const role = payload.role || '用户'
           const token = payload.tokenValue || payload.token || ''
+          if (!uid || !token) { wx.showToast({ title: '登录失败', icon: 'none' }); return }
           const userInfo = { nickName: username }
-          if (token) wx.setStorageSync('satoken', token)
-          if (uid) wx.setStorageSync('uid', uid)
+          wx.setStorageSync('satoken', token)
+          wx.setStorageSync('uid', uid)
           this._finishLogin({ uid, userInfo, role, token })
         },
         fail: () => wx.showToast({ title: '登录失败', icon: 'none' })

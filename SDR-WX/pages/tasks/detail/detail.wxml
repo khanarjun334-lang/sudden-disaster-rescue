@@ -55,7 +55,7 @@
   </view>
 
   <view class="actions">
-    <button type="primary" bindtap="startRoutePlan">导航到目的地</button>
+    <button type="primary" bindtap="startRoutePlan">重新规划路线</button>
     <button class="secondary" bindtap="openLocation">打开目的地</button>
   </view>
 </scroll-view>
