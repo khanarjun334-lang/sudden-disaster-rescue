@@ -1,6 +1,8 @@
 package com.niit.qgj.dao;
 
 import com.niit.qgj.entity.TaskAssignment;
+import com.niit.qgj.entity.Task;
+import com.niit.qgj.dto.MyTaskItemDTO;
 import com.niit.qgj.mapper.TaskAssignmentMapper;
 import org.springframework.stereotype.Repository;
 
@@ -27,4 +29,12 @@ public class TaskAssignmentDao {
     public List<TaskAssignment> findPage(int offset, int limit) { return mapper.selectPage(offset, limit); }
 
     public long countAll() { return mapper.countAll(); }
+
+    public List<Task> findTasksForUser(Long userId, String status, Long eventId, Boolean includeCancelled) {
+        return mapper.selectTasksForUser(userId, status, eventId, includeCancelled);
+    }
+
+    public List<MyTaskItemDTO> findMyTaskItems(Long userId, String status, Long eventId, Boolean includeCancelled) {
+        return mapper.selectMyTaskItems(userId, status, eventId, includeCancelled);
+    }
 }

@@ -65,4 +65,100 @@
         SELECT COUNT(1) FROM `task_assignment`
     </select>
 
+    <resultMap id="MyTaskItemDtoMap" type="com.niit.qgj.dto.MyTaskItemDTO">
+        <result column="assignment_id" property="assignmentId"/>
+        <result column="assignment_status" property="assignmentStatus"/>
+        <result column="assignee_type" property="assigneeType"/>
+        <result column="assignee_user_id" property="assigneeUserId"/>
+        <result column="assignee_team_id" property="assigneeTeamId"/>
+        <result column="role_hint" property="roleHint"/>
+        <result column="accepted_at" property="acceptedAt"/>
+        <result column="started_at" property="startedAt"/>
+        <result column="finished_at" property="finishedAt"/>
+        <result column="assignment_created_at" property="assignmentCreatedAt"/>
+        <result column="task_id" property="taskId"/>
+        <result column="task_title" property="taskTitle"/>
+        <result column="task_type" property="taskType"/>
+        <result column="task_priority" property="taskPriority"/>
+        <result column="task_description" property="taskDescription"/>
+        <result column="task_status" property="taskStatus"/>
+        <result column="task_created_at" property="taskCreatedAt"/>
+        <result column="task_updated_at" property="taskUpdatedAt"/>
+        <result column="event_id" property="eventId"/>
+        <result column="event_title" property="eventTitle"/>
+        <result column="center_latitude" property="centerLatitude"/>
+        <result column="center_longitude" property="centerLongitude"/>
+        <result column="ai_level" property="aiLevel"/>
+        <result column="alert_radius_m" property="alertRadiusM"/>
+        <result column="intensity" property="intensity"/>
+        <result column="event_status" property="eventStatus"/>
+        <result column="event_created_at" property="eventCreatedAt"/>
+        <result column="event_updated_at" property="eventUpdatedAt"/>
+        <result column="team_id" property="teamId"/>
+        <result column="team_name" property="teamName"/>
+    </resultMap>
+
+    <select id="selectTasksForUser" resultMap="com.niit.qgj.mapper.TaskMapper.TaskMap">
+        SELECT DISTINCT
+          t.id, t.event_id, t.title, t.type, t.priority, t.description, t.status, t.created_by_user_id, t.created_at, t.updated_at
+        FROM `task_assignment` ta
+        INNER JOIN `task` t ON ta.task_id = t.id
+        LEFT JOIN `team_member` tm ON tm.team_id = ta.assignee_team_id AND tm.user_id = #{userId}
+        LEFT JOIN `team` te ON te.id = ta.assignee_team_id
+        WHERE (
+          ta.assignee_user_id = #{userId}
+          OR tm.user_id IS NOT NULL
+          OR te.leader_user_id = #{userId}
+        )
+        <if test="includeCancelled == null or includeCancelled == false">
+          AND (ta.status NOT IN ('cancelled','已取消','rejected','已拒绝'))
+        </if>
+        <if test="status != null">
+          AND t.status = #{status}
+        </if>
+        <if test="eventId != null">
+          AND t.event_id = #{eventId}
+        </if>
+        ORDER BY t.id DESC
+    </select>
+
+    <select id="selectMyTaskItems" resultMap="MyTaskItemDtoMap">
+        SELECT
+          ta.id AS assignment_id,
+          ta.status AS assignment_status,
+          ta.assignee_type,
+          ta.assignee_user_id,
+          ta.assignee_team_id,
+          ta.role_hint,
+          ta.created_at AS assignment_created_at,
+          t.id AS task_id,
+          t.description AS task_description,
+          t.status AS task_status,
+          t.created_at AS task_created_at,
+          e.title AS event_title,
+          e.center_latitude AS center_latitude,
+          e.center_longitude AS center_longitude,
+          te.name AS team_name
+        FROM `task_assignment` ta
+        INNER JOIN `task` t ON ta.task_id = t.id
+        INNER JOIN `disaster_event` e ON t.event_id = e.id
+        LEFT JOIN `team_member` tm ON tm.team_id = ta.assignee_team_id AND tm.user_id = #{userId}
+        LEFT JOIN `team` te ON te.id = ta.assignee_team_id
+        WHERE (
+          ta.assignee_user_id = #{userId}
+          OR tm.user_id IS NOT NULL
+          OR te.leader_user_id = #{userId}
+        )
+        <if test="includeCancelled == null or includeCancelled == false">
+          AND (ta.status NOT IN ('cancelled','已取消','rejected','已拒绝'))
+        </if>
+        <if test="status != null">
+          AND t.status = #{status}
+        </if>
+        <if test="eventId != null">
+          AND t.event_id = #{eventId}
+        </if>
+        ORDER BY ta.id DESC
+    </select>
+
 </mapper>

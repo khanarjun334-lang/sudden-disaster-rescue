@@ -11,4 +11,6 @@ public interface TaskService {
     Task create(Task entity);
     Optional<Task> update(Long id, Task entity);
     boolean delete(Long id);
+    List<Task> listByUser(Long userId);
+    List<com.niit.qgj.dto.MyTaskItemDTO> listMyItems(Long userId, String status, Long eventId, Boolean includeCancelled);
 }

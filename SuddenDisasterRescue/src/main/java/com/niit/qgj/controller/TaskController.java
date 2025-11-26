@@ -26,6 +26,26 @@ public class TaskController {
     @GetMapping("/getAll")
     @Operation(summary = "获取全部任务")
     public Result<List<Task>> list() { return Result.ok(service.list()); }
+    @GetMapping("/my")
+    @Operation(summary = "获取与我相关的任务")
+    public Result<List<Task>> my(@RequestParam(value = "userId", required = false) Long userId) {
+        Long uid = userId;
+        try { if (uid == null) uid = StpUtil.getLoginIdAsLong(); } catch (Exception ignored) {}
+        if (uid == null) return Result.ok(java.util.Collections.emptyList());
+        return Result.ok(service.listByUser(uid));
+    }
+    @GetMapping("/my-items")
+    @Operation(summary = "获取与我相关的任务指派聚合（含事件详情）")
+    public Result<java.util.List<com.niit.qgj.dto.MyTaskItemDTO>> myItems(@RequestParam(value = "userId", required = false) Long userId,
+                                                                          @RequestParam(value = "status", required = false) String status,
+                                                                          @RequestParam(value = "eventId", required = false) Long eventId,
+                                                                          @RequestParam(value = "includeCancelled", required = false) Boolean includeCancelled) {
+        Long uid = userId;
+        try { if (uid == null) uid = StpUtil.getLoginIdAsLong(); } catch (Exception ignored) {}
+        if (uid == null) return Result.ok(java.util.Collections.emptyList());
+        Boolean inc = includeCancelled != null ? includeCancelled : Boolean.FALSE;
+        return Result.ok(service.listMyItems(uid, status, eventId, inc));
+    }
     @GetMapping("/getById/{id}")
     @Operation(summary = "按ID获取任务")
     public Result<Task> get(@PathVariable @NotNull @Positive Long id) {
