@@ -12,10 +12,10 @@ import java.util.Map;
 @Service
 public class WeChatMpService {
 
-    @Value("${wechat.mp.app-id}")
+    @Value("${wechat.mp.app-id:}")
     private String appId;
 
-    @Value("${wechat.mp.secret}")
+    @Value("${wechat.mp.secret:}")
     private String secret;
 
     private final RestTemplate restTemplate = new RestTemplate();

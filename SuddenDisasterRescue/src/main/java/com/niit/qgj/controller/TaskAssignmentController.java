@@ -3,6 +3,8 @@ package com.niit.qgj.controller;
 import com.niit.qgj.common.Result;
 import com.niit.qgj.entity.TaskAssignment;
 import com.niit.qgj.service.TaskAssignmentService;
+import com.niit.qgj.entity.enums.AssignmentStatus;
+import java.time.LocalDateTime;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import javax.validation.Valid;
@@ -40,6 +42,16 @@ public class TaskAssignmentController {
     public Result<TaskAssignment> update(@PathVariable @NotNull @Positive Long id, @RequestBody @Valid TaskAssignment entity) {
         if (entity == null) return Result.fail(400, "请求体不能为空");
         return service.update(id, entity).map(Result::ok).orElse(Result.fail(404, "任务分配不存在"));
+    }
+
+    @PostMapping("/complete/{id}")
+    @Operation(summary = "标记任务分配为已完成（志愿者使用）")
+    public Result<TaskAssignment> complete(@PathVariable @NotNull @Positive Long id) {
+        return service.get(id).map(ex -> {
+            ex.setStatus(AssignmentStatus.已完成);
+            ex.setFinishedAt(LocalDateTime.now());
+            return service.update(id, ex).map(Result::ok).orElse(Result.fail(500, "更新失败"));
+        }).orElse(Result.fail(404, "任务分配不存在"));
     }
     @DeleteMapping("/delete/{id}")
     @Operation(summary = "删除任务分配")

@@ -3,6 +3,7 @@ package com.niit.qgj.controller;
 import com.niit.qgj.common.Result;
 import com.niit.qgj.entity.DisasterEvent;
 import com.niit.qgj.service.DisasterEventService;
+import com.niit.qgj.entity.enums.EventStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import javax.validation.Valid;
@@ -45,5 +46,29 @@ public class DisasterEventController {
     @Operation(summary = "删除事件")
     public Result<Void> delete(@PathVariable @NotNull @Positive Long id) {
         return service.delete(id) ? Result.ok() : Result.fail(404, "事件不存在");
+    }
+
+    @PostMapping("/status/{id}")
+    @Operation(summary = "仅更新事件状态（简化接口）")
+    public Result<DisasterEvent> updateStatus(@PathVariable @NotNull @Positive Long id, @RequestParam("status") String status) {
+        if (status == null || status.trim().isEmpty()) return Result.fail(400, "状态不能为空");
+        EventStatus target = mapEventStatus(status);
+        if (target == null) return Result.fail(400, "状态值不合法");
+        return service.get(id)
+                .map(ev -> {
+                    ev.setStatus(target);
+                    return service.update(id, ev).map(d -> Result.ok(d)).orElse(Result.fail(500, "更新失败"));
+                })
+                .orElse(Result.fail(404, "事件不存在"));
+    }
+
+    private EventStatus mapEventStatus(String s) {
+        String v = String.valueOf(s).trim();
+        if (v.equals("待确认") || v.equalsIgnoreCase("open")) return EventStatus.已创建待处置;
+        if (v.equals("执行中") || v.equalsIgnoreCase("in_progress")) return EventStatus.处置进行中;
+        if (v.equals("已完成") || v.equalsIgnoreCase("resolved")) return EventStatus.已处置完成待关闭;
+        if (v.equals("已归档") || v.equalsIgnoreCase("closed")) return EventStatus.已关闭并归档;
+        try { return EventStatus.valueOf(v); } catch (Exception ignored) {}
+        return null;
     }
 }

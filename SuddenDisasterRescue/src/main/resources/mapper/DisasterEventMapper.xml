@@ -52,7 +52,8 @@
           verified_by_user_id = #{verifiedByUser.id},
           verified_at = #{verifiedAt},
           verify_source = #{verifySource},
-          status = #{status}
+          status = #{status},
+          updated_at = NOW()
         WHERE id = #{id}
     </update>
 

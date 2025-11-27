@@ -44,7 +44,8 @@
           priority = #{priority},
           description = #{description},
           status = #{status},
-          created_by_user_id = #{createdByUser.id}
+          created_by_user_id = #{createdByUser.id},
+          updated_at = NOW()
         WHERE id = #{id}
     </update>
 
