@@ -57,5 +57,6 @@
   <view class="actions">
     <button type="primary" bindtap="startRoutePlan">重新规划路线</button>
     <button class="secondary" bindtap="openLocation">打开目的地</button>
+    <button class="accent" bindtap="completeTask" wx:if="{{task.status!=='已完成'}}">完成任务</button>
   </view>
 </scroll-view>

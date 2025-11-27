@@ -68,7 +68,7 @@ Page({
             'completed': '已完成',
             'cancelled': '已取消',
             'rejected': '已拒绝',
-            'created': '已创建待处置'
+            'created': '待确认'
           }
           return map[v] || v
         }
@@ -78,6 +78,8 @@ Page({
           if (tid == null) return
           const candidate = {
             id: tid,
+            assignmentId: (x.assignmentId || (x.assignment && x.assignment.id) || null),
+            eventId: (x.eventId || (x.event && x.event.id) || null),
             status: norm(x.taskStatus || x.assignmentStatus || ''),
             createdAt: (x.taskCreatedAt || x.assignmentCreatedAt || ''),
             detail: (x.taskDescription || x.eventTitle || ''),
@@ -174,7 +176,9 @@ Page({
     const status = item.status || ''
     const detail = item.detail || ''
     const createdAt = item.createdAt || ''
-    const qs = `id=${encodeURIComponent(id)}&latitude=${encodeURIComponent(latitude || 0)}&longitude=${encodeURIComponent(longitude || 0)}&address=${encodeURIComponent(address || '')}&status=${encodeURIComponent(status)}&detail=${encodeURIComponent(detail)}&createdAt=${encodeURIComponent(createdAt)}`
+    const assignmentId = item.assignmentId || ''
+    const eventId = item.eventId || ''
+    const qs = `id=${encodeURIComponent(id)}&assignmentId=${encodeURIComponent(assignmentId)}&eventId=${encodeURIComponent(eventId)}&latitude=${encodeURIComponent(latitude || 0)}&longitude=${encodeURIComponent(longitude || 0)}&address=${encodeURIComponent(address || '')}&status=${encodeURIComponent(status)}&detail=${encodeURIComponent(detail)}&createdAt=${encodeURIComponent(createdAt)}`
     wx.navigateTo({ url: `/pages/tasks/detail/detail?${qs}` })
   }
 })

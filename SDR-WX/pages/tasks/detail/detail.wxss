@@ -11,4 +11,4 @@ page { height: 100vh; display: flex; flex-direction: column; }
 .map-wrap { border-radius: 8px; overflow: hidden; }
 .tool-row { display: flex; gap: 8px; margin-top: 8px; }
 .hint { margin-top: 8px; color: #999; font-size: 12px; }
-.accent { color: #07c160; }
+.accent { background: #3BA272; color: #fff; }

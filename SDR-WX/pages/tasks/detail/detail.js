@@ -5,6 +5,8 @@ const DEFAULT_START = { latitude: 21.454021, longitude: 109.180346, name: DEFAUL
 Page({
   data: {
     task: {},
+    assignmentId: '',
+    eventId: '',
     dest: { latitude: 0, longitude: 0, name: '' },
     isDevtools: false,
     mapCenter: { latitude: 0, longitude: 0 },
@@ -16,6 +18,8 @@ Page({
   },
   onLoad(options) {
     const id = options && options.id ? decodeURIComponent(options.id) : ''
+    const assignmentId = options && options.assignmentId ? decodeURIComponent(options.assignmentId) : ''
+    const eventId = options && options.eventId ? decodeURIComponent(options.eventId) : ''
     const dest = {
       latitude: Number(options.latitude || 0),
       longitude: Number(options.longitude || 0),
@@ -30,14 +34,14 @@ Page({
         'completed': '已完成',
         'cancelled': '已取消',
         'rejected': '已拒绝',
-        'created': '已创建待处置'
+        'created': '待确认'
       }
       return map[v] || v
     }
     const task = { id, status: norm(options.status || ''), detail: (options.detail ? decodeURIComponent(options.detail) : ''), createdAt: options.createdAt || '' }
     const platform = (wx.getDeviceInfo && wx.getDeviceInfo().platform) || (wx.getSystemInfoSync().platform) || ''
     const isDevtools = platform === 'devtools'
-    this.setData({ task, dest, isDevtools })
+    this.setData({ task, dest, isDevtools, assignmentId, eventId })
     this.preparePreview()
   },
   preparePreview() {
@@ -281,6 +285,38 @@ Page({
           wx.showToast({ title: '打开失败', icon: 'none' })
         }
       }
+    })
+  },
+  completeTask() {
+    const assignmentId = this.data.assignmentId
+    const eventId = this.data.eventId
+    if (!assignmentId) { wx.showToast({ title: '缺少分配ID', icon: 'none' }); return }
+    const BASE_URL = wx.getStorageSync('BASE_URL') || ''
+    const token = wx.getStorageSync('satoken') || wx.getStorageSync('token') || ''
+    if (!BASE_URL) { wx.showToast({ title: '后端未配置', icon: 'none' }); return }
+    wx.showLoading({ title: '提交中...', mask: true })
+    wx.request({
+      url: `${BASE_URL}/api/task-assignments/complete/${encodeURIComponent(assignmentId)}`,
+      method: 'POST',
+      header: token ? { satoken: token, Authorization: `Bearer ${token}` } : {},
+      success: (res) => {
+        const ok = res && Number(res.statusCode) >= 200 && Number(res.statusCode) < 300
+        const body = (res && res.data) || {}
+        if (!ok || (body && body.success === false)) { wx.hideLoading(); wx.showToast({ title: String(body.message || '更新失败'), icon: 'none' }); return }
+        const s = '已完成'
+        this.setData({ task: Object.assign({}, this.data.task, { status: s }) })
+        if (eventId) {
+          wx.request({
+            url: `${BASE_URL}/api/events/status/${encodeURIComponent(eventId)}?status=${encodeURIComponent('已完成')}`,
+            method: 'POST',
+            header: Object.assign({ 'content-type': 'application/x-www-form-urlencoded' }, token ? { satoken: token, Authorization: `Bearer ${token}` } : {}),
+            dataType: 'json',
+            success: () => { wx.hideLoading(); wx.showToast({ title: '已完成', icon: 'success' }) },
+            fail: () => { wx.hideLoading(); wx.showToast({ title: '已完成', icon: 'success' }) }
+          })
+        } else { wx.hideLoading(); wx.showToast({ title: '已完成', icon: 'success' }) }
+      },
+      fail: () => { wx.hideLoading(); wx.showToast({ title: '更新失败', icon: 'none' }) }
     })
   }
 })
