@@ -180,15 +180,16 @@ async function initMap(){
 }
 
 function resolveCenter(){
-  if (events.value.length){
-    const e = events.value[0]
-    const lat = Number(e.center_latitude) || 31.215
-    const lng = Number(e.center_longitude) || 121.45
+  const actives = events.value.filter(e => String(e.status) !== '已完成')
+  if (actives.length){
+    const e = actives[0]
+    const lat = Number(e.center_latitude) || 21.479
+    const lng = Number(e.center_longitude) || 109.119
     log('resolveCenter by event', { lng, lat })
     return [lng, lat]
   }
-  log('resolveCenter default', { lng: 121.45, lat: 31.215 })
-  return [121.45, 31.215]
+  log('resolveCenter default', { lng: 109.119, lat: 21.479 })
+  return [109.119, 21.479]
 }
 
 function renderMarkers(){
@@ -196,7 +197,7 @@ function renderMarkers(){
   if (!AMap || !overlayGroup) return
   overlayGroup.clearOverlays()
   const overlays: any[] = []
-  events.value.forEach(e => {
+  events.value.filter(e => String(e.status) !== '已完成').forEach(e => {
     const lat = Number(e.center_latitude)
     const lng = Number(e.center_longitude)
     if (!isFinite(lat) || !isFinite(lng)) return
@@ -205,7 +206,8 @@ function renderMarkers(){
     const content = `<div class="pulse-marker" style="--c:${color}"></div>`
     const marker = new AMap.Marker({ position: [lng, lat], title: e.title, content, offset: new (window as any).AMap.Pixel(-10, -10) })
     const info = new AMap.InfoWindow({ offset: new AMap.Pixel(0, -30) })
-    const text = `${e.title}（${e.status}，等级${e.intensity}）`
+    const statusMap: Record<string,string> = { '已创建待处置': '待确认', '处置进行中': '执行中', '已处置完成待关闭': '已完成', '已关闭并归档': '已完成' }
+    const text = `${e.title}（${statusMap[String(e.status)||'']||e.status}，等级${e.intensity}）`
     marker.on('click', () => { info.setContent(text); info.open(map, marker.getPosition()); try { router.push({ name:'EventDetail', params:{ id: e.id } }) } catch {} })
     overlays.push(marker)
   })
@@ -240,7 +242,7 @@ async function initLeaflet(){
     const centerLatLng = [c[1], c[0]]
     map = L.map(mapEl.value).setView(centerLatLng, 12)
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map)
-    events.value.forEach(e => {
+    events.value.filter(e => String(e.status) !== '已完成').forEach(e => {
       const lat = Number(e.center_latitude)
       const lng = Number(e.center_longitude)
       if (!isFinite(lat) || !isFinite(lng)) return
@@ -276,8 +278,9 @@ function loadLeaflet(){
 }
 
 function computeStats(){
+  const statusMap: Record<string,string> = { '已创建待处置': '待确认', '处置进行中': '执行中', '已处置完成待关闭': '已完成', '已关闭并归档': '已完成' }
   const s: Record<string, number> = {}
-  events.value.forEach(e => { const k = String(e.status||'未知'); s[k] = (s[k]||0)+1 })
+  events.value.forEach(e => { const k = statusMap[String(e.status)||'']||String(e.status||'未知'); s[k] = (s[k]||0)+1 })
   statusStats.value = s
   renderCharts()
 }

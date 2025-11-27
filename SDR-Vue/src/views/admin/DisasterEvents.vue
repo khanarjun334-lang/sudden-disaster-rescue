@@ -4,7 +4,7 @@ import { listEvents, createEvent, updateEvent, deleteEvent } from '../../api/eve
 import type { DisasterEvent, EventStatus } from '../../types/disaster_event'
 import { useRouter } from 'vue-router'
 
-const statusEnum: EventStatus[] = ['已创建待处置', '处置进行中', '已处置完成待关闭', '已关闭并归档']
+const statusEnum: EventStatus[] = ['待确认', '执行中', '已完成']
 
 const columns = [
   { key: 'id', label: 'ID', width: 80 },

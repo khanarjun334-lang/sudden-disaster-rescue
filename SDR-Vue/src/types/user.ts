@@ -1,4 +1,4 @@
-export type UserType = '管理员'
+export type UserType = '用户' | '志愿者' | '队伍成员' | '管理员'
 export type UserStatus = '正常可用' | '已禁用' | '待审核待激活'
 
 export interface User {

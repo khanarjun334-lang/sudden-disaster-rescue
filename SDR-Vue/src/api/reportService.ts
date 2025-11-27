@@ -5,6 +5,22 @@ import type { PagedResult } from '../types/user'
 
 const base = '/reports'
 
+function reportStatusZh(s: any){
+  const v = String(s ?? '').trim()
+  const map: Record<string,string> = {
+    '已处置完成': '已完成'
+  }
+  return map[v] || v
+}
+
+function reportStatusToServer(s: any){
+  const v = String(s ?? '').trim()
+  const map: Record<string,string> = {
+    '已完成': '已处置完成'
+  }
+  return map[v] || v
+}
+
 function fromServer(r: any): DisasterReport {
   return {
     id: r.id,
@@ -17,7 +33,7 @@ function fromServer(r: any): DisasterReport {
     longitude: r.longitude,
     address: r.address ?? null,
     media_urls: r.mediaUrls ?? null,
-    status: r.status,
+    status: reportStatusZh(r.status),
     created_at: r.createdAt,
     updated_at: r.updatedAt
   }
@@ -44,7 +60,7 @@ export async function createReport(payload: Partial<DisasterReport>){
     longitude: payload.longitude,
     address: payload.address,
     mediaUrls: media,
-    status: payload.status
+    status: reportStatusToServer(payload.status)
   }
   const resp = await http.post(`${base}/create`, body)
   const result = resp.data as any
@@ -65,7 +81,7 @@ export async function updateReport(id: number, payload: Partial<DisasterReport>)
     longitude: payload.longitude,
     address: payload.address,
     mediaUrls: media,
-    status: payload.status
+    status: reportStatusToServer(payload.status)
   }
   const resp = await http.put(`${base}/update/${id}`, body)
   const result = resp.data as any

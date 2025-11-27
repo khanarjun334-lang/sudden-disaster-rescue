@@ -5,6 +5,17 @@ import type { PagedResult } from '../types/user'
 
 const base = '/events'
 
+function statusZh(s: any){
+  const v = String(s ?? '').trim()
+  const map: Record<string,string> = {
+    '已创建待处置': '待确认',
+    '处置进行中': '执行中',
+    '已处置完成待关闭': '已完成',
+    '已关闭并归档': '已完成'
+  }
+  return map[v] || v
+}
+
 function fromServer(e: any): DisasterEvent {
   return {
     id: e.id,
@@ -18,10 +29,21 @@ function fromServer(e: any): DisasterEvent {
     verified_by_user_id: e.verifiedByUser?.id ?? null,
     verified_at: e.verifiedAt ?? null,
     verify_source: e.verifySource ?? null,
-    status: e.status,
+    status: statusZh(e.status),
     created_at: e.createdAt,
     updated_at: e.updatedAt
   }
+}
+
+function statusToServer(s: any){
+  const v = String(s ?? '').trim()
+  const map: Record<string,string> = {
+    '待确认': '已创建待处置',
+    '执行中': '处置进行中',
+    '已完成': '已处置完成待关闭',
+    '已归档': '已关闭并归档'
+  }
+  return map[v] || v
 }
 
 export async function listEvents(params: DisasterEventQueryParams){
@@ -45,7 +67,7 @@ export async function createEvent(payload: Partial<DisasterEvent>){
     verifiedByUser: payload.verified_by_user_id ? { id: payload.verified_by_user_id } : undefined,
     verifiedAt: payload.verified_at,
     verifySource: payload.verify_source,
-    status: payload.status
+    status: statusToServer(payload.status)
   }
   const resp = await http.post(`${base}/create`, body)
   const result = resp.data as any
@@ -65,7 +87,7 @@ export async function updateEvent(id: number, payload: Partial<DisasterEvent>){
     verifiedByUser: payload.verified_by_user_id ? { id: payload.verified_by_user_id } : undefined,
     verifiedAt: payload.verified_at,
     verifySource: payload.verify_source,
-    status: payload.status
+    status: statusToServer(payload.status)
   }
   const resp = await http.put(`${base}/update/${id}`, body)
   const result = resp.data as any

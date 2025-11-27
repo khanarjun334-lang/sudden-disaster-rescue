@@ -3,7 +3,7 @@ import AdminCrudPage from '../../components/AdminCrudPage.vue'
 import { listReports, createReport, updateReport, deleteReport } from '../../api/reportService'
 import type { DisasterReport, ReportStatus } from '../../types/disaster_report'
 
-const statusEnum: ReportStatus[] = ['待审核待验证', '已验证为有效', '已分派处理', '已处置完成', '已驳回无效上报']
+const statusEnum: ReportStatus[] = ['待审核待验证', '已验证为有效', '已分派处理', '已完成', '已驳回无效上报']
 
 const columns = [
   { key: 'id', label: 'ID', width: 80 },

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AMapLoader from '@amap/amap-jsapi-loader'
 import { listEvents } from '@/api/eventService'
@@ -30,7 +30,8 @@ const amapSec = (import.meta as any).env?.VITE_AMAP_SEC || localStorage.getItem(
 const address = ref<string>('')
 const teams = ref<any[]>([])
 const users = ref<any[]>([])
-const taskTitle = ref('现场处置')
+const volunteerUsers = computed(() => users.value.filter(u => String((u as any).user_type ?? (u as any).userType ?? '') === '志愿者'))
+const taskTitle = ref('现场救援')
 const taskType = ref<TaskType>('指挥协调')
 const taskPriority = ref(3)
 const taskDesc = ref('')
@@ -45,10 +46,16 @@ const teamMembersMap = ref<Record<number, any[]>>({})
 const createTaskDialogVisible = ref(false)
 const assignDialogVisible = ref(false)
 
+function statusZh(s: any){
+  const v = String(s ?? '').trim()
+  const map: Record<string,string> = { '已创建待处置': '待确认', '处置进行中': '执行中', '已处置完成待关闭': '已完成', '已关闭并归档': '已完成' }
+  return map[v] || v
+}
+
 function rows(){
   const teamName = (id:number|null)=>{ if(!id) return ''; const t = teams.value.find(x=>x.id===id); return t?String(t.name):'' }
   const userName = (id:number|null)=>{ if(!id) return ''; const u = users.value.find(x=>x.id===id); return String(u?.nickname||u?.username||'') }
-  const rows = tasks.value.map(t=>{
+  const rows = tasks.value.filter(t=>String(t.status)!=='已完成').map(t=>{
     const as = assignments.value.filter(a=>a.task_id===t.id)
     const teamNames = Array.from(new Set(as.map(a=>teamName(a.assignee_team_id)).filter(Boolean)))
     const volunteerNames: string[] = []
@@ -126,7 +133,7 @@ onMounted(async ()=>{
     const us = await listUsers({ page:1, pageSize:200 } as any)
     users.value = us.items
     const tk = await listTasks({ page:1, pageSize:500 } as any)
-    tasks.value = tk.items.filter((x:any)=>Number(x.event_id)===Number(event.value?.id))
+    tasks.value = tk.items.filter((x:any)=>Number(x.event_id)===Number(event.value?.id) && String(x.status)!=='已完成')
     const as = await listTaskAssignments({ page:1, pageSize:1000 } as any)
     const ids = new Set(tasks.value.map((t:any)=>t.id))
     assignments.value = as.items.filter((a:any)=>ids.has(a.task_id))
@@ -147,7 +154,7 @@ async function assignTask(){
   if (!targetTaskIds.length) {
     const t = await createTask({
       event_id: Number(event.value.id),
-      title: taskTitle.value || String(event.value.title || '现场处置'),
+      title: taskTitle.value || String(event.value.title || '现场救援'),
       type: taskType.value as any,
       priority: 3,
       description: taskDesc.value,
@@ -169,7 +176,7 @@ async function assignTask(){
   if (assigneeType.value==='救援队伍' && selectedTeamIds.value.length) {
     for (const tid of selectedTeamIds.value) {
       for (const tId of targetTaskIds) {
-        const payload: any = { task_id: Number(tId), assignee_type: '救援队伍', assignee_team_id: Number(tid), role_hint: '现场处置', status: '已指派' }
+        const payload: any = { task_id: Number(tId), assignee_type: '救援队伍', assignee_team_id: Number(tid), role_hint: '现场救援', status: '已指派' }
         const created = await createTaskAssignment(payload)
         createdList.push(created)
       }
@@ -177,7 +184,7 @@ async function assignTask(){
   } else if (assigneeType.value==='系统用户' && selectedUserIds.value.length) {
     for (const uid of selectedUserIds.value) {
       for (const tId of targetTaskIds) {
-        const payload: any = { task_id: Number(tId), assignee_type: '系统用户', assignee_user_id: Number(uid), role_hint: '现场处置', status: '已指派' }
+        const payload: any = { task_id: Number(tId), assignee_type: '系统用户', assignee_user_id: Number(uid), role_hint: '现场救援', status: '已指派' }
         const created = await createTaskAssignment(payload)
         createdList.push(created)
       }
@@ -249,7 +256,7 @@ async function reloadTeamMembers(teamIds: number[]){
       <el-col :span="8">
         <el-card shadow="never" class="side-card">
           <div class="title">{{ event?.title || '—' }}</div>
-          <div class="info">等级：{{ event?.ai_level ?? '—' }} ｜ 强度：{{ event?.intensity ?? '—' }} ｜ 状态：{{ event?.status ?? '—' }}</div>
+          <div class="info">等级：{{ event?.ai_level ?? '—' }} ｜ 强度：{{ event?.intensity ?? '—' }} ｜ 状态：{{ statusZh(event?.status) ?? '—' }}</div>
           <div class="sub">地址：{{ address || (event ? `${event.center_latitude}, ${event.center_longitude}` : '—') }}</div>
           <div class="sub">警戒半径：{{ event?.alert_radius_m ?? '—' }}m</div>
           <div class="media-title">多媒体资源</div>
@@ -311,10 +318,10 @@ async function reloadTeamMembers(teamIds: number[]){
         </el-form-item>
         <template v-if="assigneeType==='救援队伍'">
           <el-form-item label="队伍"><el-select multiple v-model="selectedTeamIds" placeholder="选择队伍" style="width:100%" filterable collapse-tags><el-option v-for="t in teams" :key="t.id" :label="t.name" :value="t.id" /></el-select></el-form-item>
-          <el-form-item label="增加队员"><el-select multiple v-model="increaseUserIds" placeholder="选择要添加的人员" style="width:100%" filterable collapse-tags><el-option v-for="u in users" :key="u.id" :label="u.nickname || u.username" :value="u.id" /></el-select></el-form-item>
+          <el-form-item label="增加队员"><el-select multiple v-model="increaseUserIds" placeholder="选择要添加的人员" style="width:100%" filterable collapse-tags><el-option v-for="u in volunteerUsers" :key="u.id" :label="u.nickname || u.username" :value="u.id" /></el-select></el-form-item>
         </template>
         <template v-else>
-          <el-form-item label="人员"><el-select multiple v-model="selectedUserIds" placeholder="选择人员" style="width:100%" filterable collapse-tags><el-option v-for="u in users" :key="u.id" :label="u.nickname || u.username" :value="u.id" /></el-select></el-form-item>
+          <el-form-item label="人员"><el-select multiple v-model="selectedUserIds" placeholder="选择人员" style="width:100%" filterable collapse-tags><el-option v-for="u in volunteerUsers" :key="u.id" :label="u.nickname || u.username" :value="u.id" /></el-select></el-form-item>
         </template>
       </el-form>
       <template #footer>
@@ -336,10 +343,10 @@ async function reloadTeamMembers(teamIds: number[]){
         </el-form-item>
         <template v-if="assigneeType==='救援队伍'">
           <el-form-item label="队伍"><el-select multiple v-model="selectedTeamIds" placeholder="选择队伍" style="width:100%" filterable collapse-tags><el-option v-for="t in teams" :key="t.id" :label="t.name" :value="t.id" /></el-select></el-form-item>
-          <el-form-item label="增加队员"><el-select multiple v-model="increaseUserIds" placeholder="选择要添加的人员" style="width:100%" filterable collapse-tags><el-option v-for="u in users" :key="u.id" :label="u.nickname || u.username" :value="u.id" /></el-select></el-form-item>
+          <el-form-item label="增加队员"><el-select multiple v-model="increaseUserIds" placeholder="选择要添加的人员" style="width:100%" filterable collapse-tags><el-option v-for="u in volunteerUsers" :key="u.id" :label="u.nickname || u.username" :value="u.id" /></el-select></el-form-item>
         </template>
         <template v-else>
-          <el-form-item label="用户"><el-select multiple v-model="selectedUserIds" placeholder="选择用户" style="width:100%" filterable collapse-tags><el-option v-for="u in users" :key="u.id" :label="u.nickname || u.username" :value="u.id" /></el-select></el-form-item>
+          <el-form-item label="用户"><el-select multiple v-model="selectedUserIds" placeholder="选择用户" style="width:100%" filterable collapse-tags><el-option v-for="u in volunteerUsers" :key="u.id" :label="u.nickname || u.username" :value="u.id" /></el-select></el-form-item>
         </template>
       </el-form>
       <template #footer>

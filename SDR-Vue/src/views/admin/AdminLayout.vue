@@ -338,10 +338,6 @@ onUnmounted(() => {
           <el-icon><Link /></el-icon>
           <template #title>OAuth账户</template>
         </el-menu-item>
-        <el-menu-item index="/admin/event-report-map" @click="go('/admin/event-report-map')">
-          <el-icon><Document /></el-icon>
-          <template #title>事件-上报映射</template>
-        </el-menu-item>
         <el-menu-item index="/admin/task-assignments" @click="go('/admin/task-assignments')">
           <el-icon><List /></el-icon>
           <template #title>任务指派</template>

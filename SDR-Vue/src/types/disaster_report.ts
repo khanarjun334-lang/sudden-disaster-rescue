@@ -1,4 +1,4 @@
-export type ReportStatus = '待审核待验证' | '已验证为有效' | '已分派处理' | '已处置完成' | '已驳回无效上报'
+export type ReportStatus = '待审核待验证' | '已验证为有效' | '已分派处理' | '已完成' | '已驳回无效上报'
 
 export interface DisasterReport {
   id: number

@@ -14,7 +14,6 @@ const NotificationTemplates = () => import('@/views/admin/NotificationTemplates.
 const PushStrategies = () => import('@/views/admin/PushStrategies.vue')
 const MessageRecords = () => import('@/views/admin/MessageRecords.vue')
 const OAuthAccounts = () => import('@/views/admin/OAuthAccounts.vue')
-const EventReportMap = () => import('@/views/admin/EventReportMap.vue')
 const EventDetail = () => import('@/views/admin/EventDetailMap.vue')
 const TaskAssignments = () => import('@/views/admin/TaskAssignments.vue')
 const VolunteerApplications = () => import('@/views/admin/VolunteerApplications.vue')
@@ -42,7 +41,6 @@ const routes: RouteRecordRaw[] = [
       { path: 'strategies', name: 'PushStrategies', component: PushStrategies },
       { path: 'messages', name: 'MessageRecords', component: MessageRecords },
       { path: 'oauth-accounts', name: 'OAuthAccounts', component: OAuthAccounts },
-      { path: 'event-report-map', name: 'EventReportMap', component: EventReportMap },
       { path: 'event-detail/:id', name: 'EventDetail', component: EventDetail },
       { path: 'task-assignments', name: 'TaskAssignments', component: TaskAssignments },
       { path: 'volunteer-applications', name: 'VolunteerApplications', component: VolunteerApplications }
