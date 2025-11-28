@@ -1,4 +1,4 @@
-const AMAP_KEY = '454161612ed4115b148a3e29c0aefc2d'
+const AMAP_KEY = '360bebb818e8760456b1fb69b74e0b7c'
 const DEFAULT_START_NAME = '桂林电子科技大学北海校区'
 const DEFAULT_START = { latitude: 21.454021, longitude: 109.180346, name: DEFAULT_START_NAME }
 
@@ -197,6 +197,23 @@ Page({
         strategy: 0
       },
       success: (res) => {
+        console.log('Amap Route Response:', res)
+        // 高德API返回status: "1" 表示成功，"0" 表示失败
+         if (res.statusCode !== 200 || (res.data && res.data.status !== '1')) {
+             console.error('Amap API Failed:', res.data)
+             const infoCode = res.data && res.data.infocode
+             let msg = (res.data && res.data.info) || '请求异常'
+             if (infoCode === '10009') {
+               msg = 'Key类型错误，请使用[Web服务]类型的Key'
+             } else if (infoCode === '10001') {
+               msg = 'Key无效或过期'
+             } else if (infoCode === '10003') {
+               msg = '访问已超出日配额'
+             }
+             wx.showToast({ title: msg, icon: 'none', duration: 3000 })
+             this.drawStraightLine(from, to)
+             return
+         }
         try {
           const route = res.data && res.data.route
           const paths = route && route.paths
@@ -214,11 +231,16 @@ Page({
           this.setData({ polyline: [{ points: finalPoints, color: '#07c160', width: 6, arrowLine: true }] })
           this.updateViewport(finalPoints)
         } catch (e) {
-          wx.showToast({ title: '路线规划失败，已直线预览', icon: 'none' })
+          console.error('Parse Route Error:', e)
+          wx.showToast({ title: '解析路线失败', icon: 'none' })
           this.drawStraightLine(from, to)
         }
       },
-      fail: () => { wx.showToast({ title: '路线请求失败', icon: 'none' }); this.drawStraightLine(from, to) }
+      fail: (err) => { 
+          console.error('Request Failed:', err)
+          wx.showToast({ title: '网络请求失败', icon: 'none' }); 
+          this.drawStraightLine(from, to) 
+      }
     })
   },
   drawStraightLine(from, to) {
