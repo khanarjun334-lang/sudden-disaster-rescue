@@ -49,6 +49,10 @@
       "description": "任务的增删改查"
     },
     {
+      "name": "志愿者申请",
+      "description": "普通用户申请成为志愿者与审核"
+    },
+    {
       "name": "团队管理",
       "description": "团队的增删改查"
     },
@@ -95,7 +99,7 @@
         "tags": [
           "用户管理"
         ],
-        "summary": "更新用户",
+        "summary": "更新用户（支持部分字段）",
         "operationId": "update",
         "parameters": [
           {
@@ -112,7 +116,10 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/User"
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object"
+                }
               }
             }
           },
@@ -594,6 +601,104 @@
         }
       }
     },
+    "/api/volunteer-applications/{id}/reject": {
+      "post": {
+        "tags": [
+          "志愿者申请"
+        ],
+        "summary": "管理员审核拒绝",
+        "operationId": "reject",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVolunteerApplication"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/volunteer-applications/{id}/approve": {
+      "post": {
+        "tags": [
+          "志愿者申请"
+        ],
+        "summary": "管理员审核通过",
+        "operationId": "approve",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVolunteerApplication"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/volunteer-applications/create": {
+      "post": {
+        "tags": [
+          "志愿者申请"
+        ],
+        "summary": "提交志愿者申请",
+        "operationId": "create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVolunteerApplication"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/users/{id}/avatar": {
       "post": {
         "tags": [
@@ -644,13 +749,149 @@
         }
       }
     },
+    "/api/users/phone/rebind": {
+      "post": {
+        "tags": [
+          "用户管理"
+        ],
+        "summary": "更换手机号（旧/新双验证码）",
+        "operationId": "rebindPhone",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/phone/bind": {
+      "post": {
+        "tags": [
+          "用户管理"
+        ],
+        "summary": "绑定手机号（验证码）",
+        "operationId": "bindPhone",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/password/reset-by-sms": {
+      "post": {
+        "tags": [
+          "用户管理"
+        ],
+        "summary": "短信验证码重置密码（无需登录）",
+        "operationId": "resetPasswordBySms",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/password/change": {
+      "post": {
+        "tags": [
+          "用户管理"
+        ],
+        "summary": "修改密码（使用旧密码）",
+        "operationId": "changePassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/users/create": {
       "post": {
         "tags": [
           "用户管理"
         ],
         "summary": "创建用户",
-        "operationId": "create",
+        "operationId": "create_1",
         "requestBody": {
           "content": {
             "application/json": {
@@ -681,7 +922,7 @@
           "团队管理"
         ],
         "summary": "创建团队",
-        "operationId": "create_1",
+        "operationId": "create_2",
         "requestBody": {
           "content": {
             "application/json": {
@@ -706,13 +947,43 @@
         }
       }
     },
+    "/api/team-members/create": {
+      "post": {
+        "tags": [
+          "team-member-controller"
+        ],
+        "operationId": "create_3",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamMember"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultTeamMember"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tasks/create": {
       "post": {
         "tags": [
           "任务管理"
         ],
         "summary": "创建任务",
-        "operationId": "create_2",
+        "operationId": "create_4",
         "requestBody": {
           "content": {
             "application/json": {
@@ -743,7 +1014,7 @@
           "任务指派"
         ],
         "summary": "创建任务分配",
-        "operationId": "create_3",
+        "operationId": "create_5",
         "requestBody": {
           "content": {
             "application/json": {
@@ -768,13 +1039,45 @@
         }
       }
     },
+    "/api/task-assignments/complete/{id}": {
+      "post": {
+        "tags": [
+          "任务指派"
+        ],
+        "summary": "标记任务分配为已完成（志愿者使用）",
+        "operationId": "complete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultTaskAssignment"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/reports/create": {
       "post": {
         "tags": [
           "灾情上报"
         ],
         "summary": "创建上报",
-        "operationId": "create_4",
+        "operationId": "create_6",
         "requestBody": {
           "content": {
             "application/json": {
@@ -805,7 +1108,7 @@
           "推送策略"
         ],
         "summary": "创建推送策略",
-        "operationId": "create_5",
+        "operationId": "create_7",
         "requestBody": {
           "content": {
             "application/json": {
@@ -836,7 +1139,7 @@
           "OAuth账户"
         ],
         "summary": "创建OAuth账户",
-        "operationId": "create_6",
+        "operationId": "create_8",
         "requestBody": {
           "content": {
             "application/json": {
@@ -867,7 +1170,7 @@
           "消息模板"
         ],
         "summary": "创建消息模板",
-        "operationId": "create_7",
+        "operationId": "create_9",
         "requestBody": {
           "content": {
             "application/json": {
@@ -892,13 +1195,130 @@
         }
       }
     },
+    "/api/message-records/status/mark-all-delivered": {
+      "post": {
+        "tags": [
+          "消息记录"
+        ],
+        "summary": "批量标记已送达",
+        "operationId": "markAllDelivered",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultMapStringObject"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/message-records/status/delivered/{id}": {
+      "post": {
+        "tags": [
+          "消息记录"
+        ],
+        "summary": "单条标记为已送达",
+        "operationId": "markDeliveredV2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/message-records/soft-delete/{id}": {
+      "post": {
+        "tags": [
+          "消息记录"
+        ],
+        "summary": "软删除通知（前端隐藏）",
+        "operationId": "softDelete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/message-records/delivered/{id}": {
+      "post": {
+        "tags": [
+          "消息记录"
+        ],
+        "summary": "标记为已送达（已读）",
+        "operationId": "markDelivered",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/message-records/create": {
       "post": {
         "tags": [
           "消息记录"
         ],
         "summary": "创建消息记录",
-        "operationId": "create_8",
+        "operationId": "create_10",
         "requestBody": {
           "content": {
             "application/json": {
@@ -962,13 +1382,53 @@
         }
       }
     },
+    "/api/events/status/{id}": {
+      "post": {
+        "tags": [
+          "灾情详情"
+        ],
+        "summary": "仅更新事件状态（简化接口）",
+        "operationId": "updateStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultDisasterEvent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/events/create": {
       "post": {
         "tags": [
           "灾情详情"
         ],
         "summary": "创建事件",
-        "operationId": "create_9",
+        "operationId": "create_11",
         "requestBody": {
           "content": {
             "application/json": {
@@ -999,7 +1459,7 @@
           "事件-上报映射"
         ],
         "summary": "创建映射",
-        "operationId": "create_10",
+        "operationId": "create_12",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1030,7 +1490,7 @@
           "指令管理"
         ],
         "summary": "创建指令",
-        "operationId": "create_11",
+        "operationId": "create_13",
         "requestBody": {
           "content": {
             "application/json": {
@@ -1400,6 +1860,76 @@
         }
       }
     },
+    "/api/volunteer-applications/my": {
+      "get": {
+        "tags": [
+          "志愿者申请"
+        ],
+        "summary": "获取我的最新志愿者申请",
+        "operationId": "my",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVolunteerApplication"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/volunteer-applications/list": {
+      "get": {
+        "tags": [
+          "志愿者申请"
+        ],
+        "summary": "管理员分页查看志愿者申请",
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListVolunteerApplication"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/users/page": {
       "get": {
         "tags": [
@@ -1483,7 +2013,7 @@
           "用户管理"
         ],
         "summary": "获取全部用户",
-        "operationId": "list",
+        "operationId": "list_1",
         "responses": {
           "200": {
             "description": "OK",
@@ -1536,7 +2066,7 @@
           "团队管理"
         ],
         "summary": "获取全部团队",
-        "operationId": "list_1",
+        "operationId": "list_2",
         "responses": {
           "200": {
             "description": "OK",
@@ -1544,6 +2074,146 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ResultListTeam"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/team-members/getAll": {
+      "get": {
+        "tags": [
+          "team-member-controller"
+        ],
+        "operationId": "getAll",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListTeamMember"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/team-members/byTeam/{teamId}": {
+      "get": {
+        "tags": [
+          "team-member-controller"
+        ],
+        "operationId": "byTeam",
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListTeamMember"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tasks/my": {
+      "get": {
+        "tags": [
+          "任务管理"
+        ],
+        "summary": "获取与我相关的任务",
+        "operationId": "my_1",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListTask"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tasks/my-items": {
+      "get": {
+        "tags": [
+          "任务管理"
+        ],
+        "summary": "获取与我相关的任务指派聚合（含事件详情）",
+        "operationId": "myItems",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "includeCancelled",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultListMyTaskItemDTO"
                 }
               }
             }
@@ -1589,7 +2259,7 @@
           "任务管理"
         ],
         "summary": "获取全部任务",
-        "operationId": "list_2",
+        "operationId": "list_3",
         "responses": {
           "200": {
             "description": "OK",
@@ -1642,7 +2312,7 @@
           "任务指派"
         ],
         "summary": "获取全部任务分配",
-        "operationId": "list_3",
+        "operationId": "list_4",
         "responses": {
           "200": {
             "description": "OK",
@@ -1695,7 +2365,7 @@
           "灾情上报"
         ],
         "summary": "获取全部上报",
-        "operationId": "list_4",
+        "operationId": "list_5",
         "responses": {
           "200": {
             "description": "OK",
@@ -1748,7 +2418,7 @@
           "推送策略"
         ],
         "summary": "获取全部推送策略",
-        "operationId": "list_5",
+        "operationId": "list_6",
         "responses": {
           "200": {
             "description": "OK",
@@ -1801,7 +2471,7 @@
           "OAuth账户"
         ],
         "summary": "获取全部OAuth账户",
-        "operationId": "list_6",
+        "operationId": "list_7",
         "responses": {
           "200": {
             "description": "OK",
@@ -1854,7 +2524,7 @@
           "消息模板"
         ],
         "summary": "获取全部消息模板",
-        "operationId": "list_7",
+        "operationId": "list_8",
         "responses": {
           "200": {
             "description": "OK",
@@ -1907,7 +2577,7 @@
           "消息记录"
         ],
         "summary": "获取全部消息记录",
-        "operationId": "list_8",
+        "operationId": "list_9",
         "responses": {
           "200": {
             "description": "OK",
@@ -1915,6 +2585,28 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/ResultListMessageRecord"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/files/view/**": {
+      "get": {
+        "tags": [
+          "文件上传"
+        ],
+        "summary": "按路径读取上传文件原始内容",
+        "operationId": "view",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }
@@ -1960,7 +2652,7 @@
           "灾情详情"
         ],
         "summary": "获取全部事件",
-        "operationId": "list_9",
+        "operationId": "list_10",
         "responses": {
           "200": {
             "description": "OK",
@@ -2013,7 +2705,7 @@
           "事件-上报映射"
         ],
         "summary": "获取全部映射",
-        "operationId": "list_10",
+        "operationId": "list_11",
         "responses": {
           "200": {
             "description": "OK",
@@ -2105,7 +2797,7 @@
           "指令管理"
         ],
         "summary": "获取全部指令",
-        "operationId": "list_11",
+        "operationId": "list_12",
         "responses": {
           "200": {
             "description": "OK",
@@ -2184,13 +2876,44 @@
         }
       }
     },
+    "/api/team-members/delete/{id}": {
+      "delete": {
+        "tags": [
+          "team-member-controller"
+        ],
+        "operationId": "delete_2",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tasks/delete/{id}": {
       "delete": {
         "tags": [
           "任务管理"
         ],
         "summary": "删除任务",
-        "operationId": "delete_2",
+        "operationId": "delete_3",
         "parameters": [
           {
             "name": "id",
@@ -2222,7 +2945,7 @@
           "任务指派"
         ],
         "summary": "删除任务分配",
-        "operationId": "delete_3",
+        "operationId": "delete_4",
         "parameters": [
           {
             "name": "id",
@@ -2254,7 +2977,7 @@
           "灾情上报"
         ],
         "summary": "删除上报",
-        "operationId": "delete_4",
+        "operationId": "delete_5",
         "parameters": [
           {
             "name": "id",
@@ -2286,7 +3009,7 @@
           "推送策略"
         ],
         "summary": "删除推送策略",
-        "operationId": "delete_5",
+        "operationId": "delete_6",
         "parameters": [
           {
             "name": "id",
@@ -2318,7 +3041,7 @@
           "OAuth账户"
         ],
         "summary": "删除OAuth账户",
-        "operationId": "delete_6",
+        "operationId": "delete_7",
         "parameters": [
           {
             "name": "id",
@@ -2350,7 +3073,7 @@
           "消息模板"
         ],
         "summary": "删除消息模板",
-        "operationId": "delete_7",
+        "operationId": "delete_8",
         "parameters": [
           {
             "name": "id",
@@ -2382,7 +3105,7 @@
           "消息记录"
         ],
         "summary": "删除消息记录",
-        "operationId": "delete_8",
+        "operationId": "delete_9",
         "parameters": [
           {
             "name": "id",
@@ -2414,7 +3137,7 @@
           "灾情详情"
         ],
         "summary": "删除事件",
-        "operationId": "delete_9",
+        "operationId": "delete_10",
         "parameters": [
           {
             "name": "id",
@@ -2446,7 +3169,7 @@
           "事件-上报映射"
         ],
         "summary": "删除映射",
-        "operationId": "delete_10",
+        "operationId": "delete_11",
         "parameters": [
           {
             "name": "id",
@@ -2478,7 +3201,7 @@
           "指令管理"
         ],
         "summary": "删除指令",
-        "operationId": "delete_11",
+        "operationId": "delete_12",
         "parameters": [
           {
             "name": "id",
@@ -2507,6 +3230,24 @@
   },
   "components": {
     "schemas": {
+      "ResultUser": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/User"
+          }
+        }
+      },
       "User": {
         "required": [
           "passwordHash",
@@ -2549,18 +3290,18 @@
           "userType": {
             "type": "string",
             "enum": [
-              "USER",
-              "VOLUNTEER",
-              "TEAM_MEMBER",
-              "ADMIN"
+              "用户",
+              "志愿者",
+              "队伍成员",
+              "管理员"
             ]
           },
           "status": {
             "type": "string",
             "enum": [
-              "ACTIVE",
-              "DISABLED",
-              "PENDING"
+              "正常可用",
+              "已禁用",
+              "待审核待激活"
             ]
           },
           "avatarUrl": {
@@ -2575,24 +3316,6 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
-          }
-        }
-      },
-      "ResultUser": {
-        "type": "object",
-        "properties": {
-          "success": {
-            "type": "boolean"
-          },
-          "code": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/User"
           }
         }
       },
@@ -2720,10 +3443,10 @@
           "status": {
             "type": "string",
             "enum": [
-              "OPEN",
-              "IN_PROGRESS",
-              "RESOLVED",
-              "CLOSED"
+              "已创建待处置",
+              "处置进行中",
+              "已处置完成待关闭",
+              "已关闭并归档"
             ]
           },
           "createdAt": {
@@ -2760,11 +3483,25 @@
           "type": {
             "type": "string",
             "enum": [
-              "EVACUATION",
-              "FIREFIGHT",
-              "MEDICAL",
-              "TRAFFIC",
-              "COMMAND"
+              "疏散转移",
+              "消防灭火",
+              "医疗救护",
+              "交通疏导",
+              "指挥协调",
+              "搜救行动",
+              "现场勘察",
+              "排险加固",
+              "物资补给",
+              "通讯保障",
+              "电力抢修",
+              "后勤保障",
+              "心理疏导",
+              "治安维护",
+              "临时安置",
+              "环境消杀",
+              "信息采集",
+              "设备调度",
+              "边界管控"
             ]
           },
           "priority": {
@@ -2779,11 +3516,11 @@
           "status": {
             "type": "string",
             "enum": [
-              "CREATED",
-              "ASSIGNED",
-              "IN_PROGRESS",
-              "COMPLETED",
-              "CANCELLED"
+              "已创建待分派",
+              "已指派执行人",
+              "执行中",
+              "已完成",
+              "已取消"
             ]
           },
           "createdByUser": {
@@ -2834,9 +3571,9 @@
           "assigneeType": {
             "type": "string",
             "enum": [
-              "VOLUNTEER",
-              "TEAM",
-              "USER"
+              "志愿者",
+              "救援队伍",
+              "系统用户"
             ]
           },
           "assigneeUser": {
@@ -2853,12 +3590,12 @@
           "status": {
             "type": "string",
             "enum": [
-              "ASSIGNED",
-              "ACCEPTED",
-              "REJECTED",
-              "IN_PROGRESS",
-              "COMPLETED",
-              "CANCELLED"
+              "已指派",
+              "已接受",
+              "已拒绝",
+              "执行中",
+              "已完成",
+              "已取消"
             ]
           },
           "acceptedAt": {
@@ -2958,11 +3695,11 @@
           "status": {
             "type": "string",
             "enum": [
-              "PENDING",
-              "VERIFIED",
-              "ASSIGNED",
-              "RESOLVED",
-              "REJECTED"
+              "待审核待验证",
+              "已验证为有效",
+              "已分派处理",
+              "已处置完成",
+              "已驳回无效上报"
             ]
           },
           "createdAt": {
@@ -3014,10 +3751,10 @@
           "channel": {
             "type": "string",
             "enum": [
-              "PLATFORM_NOTICE",
-              "ANNOUNCEMENT",
-              "SMS",
-              "EMAIL"
+              "站内通知",
+              "平台公告",
+              "短信",
+              "电子邮件"
             ]
           },
           "title": {
@@ -3067,10 +3804,10 @@
           "channel": {
             "type": "string",
             "enum": [
-              "PLATFORM_NOTICE",
-              "ANNOUNCEMENT",
-              "SMS",
-              "EMAIL"
+              "站内通知",
+              "平台公告",
+              "短信",
+              "电子邮件"
             ]
           },
           "createdAt": {
@@ -3204,10 +3941,10 @@
           "channel": {
             "type": "string",
             "enum": [
-              "PLATFORM_NOTICE",
-              "ANNOUNCEMENT",
-              "SMS",
-              "EMAIL"
+              "站内通知",
+              "平台公告",
+              "短信",
+              "电子邮件"
             ]
           },
           "title": {
@@ -3223,9 +3960,9 @@
           "audienceType": {
             "type": "string",
             "enum": [
-              "USER",
-              "ROLE",
-              "ALL"
+              "指定用户",
+              "角色群体",
+              "全体用户"
             ]
           },
           "receiverUser": {
@@ -3234,10 +3971,10 @@
           "status": {
             "type": "string",
             "enum": [
-              "PENDING",
-              "SENT",
-              "DELIVERED",
-              "FAILED"
+              "待发送",
+              "已发送",
+              "已送达",
+              "发送失败"
             ]
           },
           "traceId": {
@@ -3252,6 +3989,9 @@
           "deliveredAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "isDeleted": {
+            "type": "boolean"
           },
           "createdAt": {
             "type": "string",
@@ -3362,10 +4102,10 @@
           "status": {
             "type": "string",
             "enum": [
-              "ISSUED",
-              "ACKNOWLEDGED",
-              "COMPLETED",
-              "CANCELLED"
+              "已下达",
+              "已确认接收",
+              "已执行完成",
+              "已撤回取消"
             ]
           },
           "issuedByUser": {
@@ -3403,6 +4143,68 @@
           }
         }
       },
+      "ResultVolunteerApplication": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/VolunteerApplication"
+          }
+        }
+      },
+      "VolunteerApplication": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "applicant": {
+            "$ref": "#/components/schemas/User"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "待审核",
+              "已通过",
+              "已拒绝"
+            ]
+          },
+          "remark": {
+            "type": "string"
+          },
+          "mediaUrls": {
+            "type": "string"
+          },
+          "reviewedBy": {
+            "$ref": "#/components/schemas/User"
+          },
+          "reviewerComment": {
+            "type": "string"
+          },
+          "reviewedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ResultString": {
         "type": "object",
         "properties": {
@@ -3421,14 +4223,64 @@
           }
         }
       },
-      "WechatLoginRequest": {
-        "required": [
-          "jsCode"
-        ],
+      "ResultVoid": {
         "type": "object",
         "properties": {
-          "jsCode": {
+          "success": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
             "type": "string"
+          },
+          "data": {
+            "type": "object"
+          }
+        }
+      },
+      "TeamMember": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "team": {
+            "$ref": "#/components/schemas/Team"
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "role": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ResultTeamMember": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TeamMember"
           }
         }
       },
@@ -3453,6 +4305,17 @@
           }
         }
       },
+      "WechatLoginRequest": {
+        "required": [
+          "jsCode"
+        ],
+        "type": "object",
+        "properties": {
+          "jsCode": {
+            "type": "string"
+          }
+        }
+      },
       "SmsSendRequest": {
         "required": [
           "countryCode",
@@ -3466,24 +4329,9 @@
           "phone": {
             "pattern": "^[0-9]{5,20}$",
             "type": "string"
-          }
-        }
-      },
-      "ResultVoid": {
-        "type": "object",
-        "properties": {
-          "success": {
-            "type": "boolean"
           },
-          "code": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "message": {
+          "scene": {
             "type": "string"
-          },
-          "data": {
-            "type": "object"
           }
         }
       },
@@ -3500,6 +4348,9 @@
           },
           "phone": {
             "pattern": "^[0-9]{5,20}$",
+            "type": "string"
+          },
+          "scene": {
             "type": "string"
           },
           "code": {
@@ -3587,6 +4438,27 @@
           }
         }
       },
+      "ResultListVolunteerApplication": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VolunteerApplication"
+            }
+          }
+        }
+      },
       "PageResponseUser": {
         "type": "object",
         "properties": {
@@ -3670,6 +4542,27 @@
           }
         }
       },
+      "ResultListTeamMember": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamMember"
+            }
+          }
+        }
+      },
       "ResultListTask": {
         "type": "object",
         "properties": {
@@ -3687,6 +4580,132 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Task"
+            }
+          }
+        }
+      },
+      "MyTaskItemDTO": {
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "assignmentStatus": {
+            "type": "string"
+          },
+          "assigneeType": {
+            "type": "string"
+          },
+          "assigneeUserId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "assigneeTeamId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "roleHint": {
+            "type": "string"
+          },
+          "acceptedAt": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "finishedAt": {
+            "type": "string"
+          },
+          "assignmentCreatedAt": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "taskTitle": {
+            "type": "string"
+          },
+          "taskType": {
+            "type": "string"
+          },
+          "taskPriority": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "taskDescription": {
+            "type": "string"
+          },
+          "taskStatus": {
+            "type": "string"
+          },
+          "taskCreatedAt": {
+            "type": "string"
+          },
+          "taskUpdatedAt": {
+            "type": "string"
+          },
+          "eventId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "eventTitle": {
+            "type": "string"
+          },
+          "centerLatitude": {
+            "type": "number"
+          },
+          "centerLongitude": {
+            "type": "number"
+          },
+          "aiLevel": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "alertRadiusM": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "intensity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "eventStatus": {
+            "type": "string"
+          },
+          "eventCreatedAt": {
+            "type": "string"
+          },
+          "eventUpdatedAt": {
+            "type": "string"
+          },
+          "teamId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "teamName": {
+            "type": "string"
+          }
+        }
+      },
+      "ResultListMyTaskItemDTO": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyTaskItemDTO"
             }
           }
         }
