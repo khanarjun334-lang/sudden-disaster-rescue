@@ -25,6 +25,7 @@ export function parseCsv(file: File): Promise<{ fields: string[]; data: string[]
 }
 
 export function downloadText(filename: string, text: string) {
-  const blob = new Blob([text], { type: 'text/csv;charset=utf-8' })
+  // Add BOM (\uFEFF) to ensure Excel recognizes the encoding as UTF-8
+  const blob = new Blob(['\uFEFF' + text], { type: 'text/csv;charset=utf-8' })
   saveAs(blob, filename)
 }

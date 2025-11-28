@@ -157,8 +157,21 @@ function onSelectionChange(rows: any[]){ selectedRows.value = rows }
 function openBulkMenu(){ bulkMenuVisible.value = true }
 async function doBulkDelete(){
   if (!selectedRows.value.length) { ElMessage.warning('请先选择数据'); return }
-  ElMessage.info('批量删除占位，待后端接口联调')
-  bulkMenuVisible.value = false
+  try {
+    await ElMessageBox.confirm(`确认删除选中的${selectedRows.value.length}条记录吗？`, '提示', { type: 'warning' })
+    loading.value = true
+    const ids = selectedRows.value.map(r => r[rowKey.value])
+    const results = await Promise.allSettled(ids.map((id:any)=>props.service.delete(Number(id))))
+    const ok = results.filter(r=>r.status==='fulfilled').length
+    const fail = results.length - ok
+    if (ok) ElMessage.success(`已删除${ok}条${fail?`，失败${fail}条`:''}`)
+    if (fail) ElMessage.error(`删除失败${fail}条`)
+    fetchList()
+  } catch {} finally {
+    loading.value = false
+    bulkMenuVisible.value = false
+    selectedRows.value = []
+  }
 }
 function openBulkUpdateStatus(){
   if (!selectedRows.value.length) { ElMessage.warning('请先选择数据'); return }
@@ -169,8 +182,21 @@ function openBulkUpdateStatus(){
 }
 async function applyBulkStatus(){
   if (!bulkStatusValue.value) { ElMessage.warning('请选择状态'); return }
-  ElMessage.info('批量更新状态占位，待后端接口联调')
-  bulkStatusVisible.value = false
+  try {
+    loading.value = true
+    const target = String(bulkStatusValue.value)
+    const ids = selectedRows.value.map(r => r[rowKey.value])
+    const results = await Promise.allSettled(ids.map((id:any)=>props.service.update(Number(id), { status: target })))
+    const ok = results.filter(r=>r.status==='fulfilled').length
+    const fail = results.length - ok
+    if (ok) ElMessage.success(`已更新${ok}条${fail?`，失败${fail}条`:''}`)
+    if (fail) ElMessage.error(`更新失败${fail}条`)
+    fetchList()
+  } catch {} finally {
+    loading.value = false
+    bulkStatusVisible.value = false
+    selectedRows.value = []
+  }
 }
 
 // 表单弹窗

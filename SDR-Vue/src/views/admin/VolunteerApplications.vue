@@ -9,6 +9,7 @@ const size = ref(10)
 const total = ref(0)
 const status = ref<'all'|'pending'|'approved'|'rejected'>('pending')
 const rows = ref<VolunteerApplication[]>([])
+const selectedRows = ref<VolunteerApplication[]>([])
 
 async function fetchList(){
   loading.value = true
@@ -61,6 +62,42 @@ async function reject(row: VolunteerApplication){
     fetchList()
   }catch(e:any){ ElMessage.error(e?.message || '操作失败') }
 }
+
+function onSelectionChange(list: VolunteerApplication[]){ selectedRows.value = list }
+async function bulkApprove(){
+  if (!selectedRows.value.length) { ElMessage.warning('请先选择数据'); return }
+  try{ await ElMessageBox.confirm(`确认批量通过${selectedRows.value.length}条申请吗？`, '审核确认', { type: 'success' }) } catch { return }
+  loading.value = true
+  try{
+    const ids = selectedRows.value.map(r=>r.id)
+    const results = await Promise.allSettled(ids.map(id=>approveVolunteerApplication(id, '批量通过')))
+    const ok = results.filter(r=>r.status==='fulfilled').length
+    const fail = results.length - ok
+    if (ok) ElMessage.success(`已通过${ok}条${fail?`，失败${fail}条`:''}`)
+    if (fail) ElMessage.error(`失败${fail}条`)
+    fetchList()
+  } finally { loading.value=false; selectedRows.value=[] }
+}
+async function bulkReject(){
+  if (!selectedRows.value.length) { ElMessage.warning('请先选择数据'); return }
+  let reason = ''
+  try {
+    const r = await ElMessageBox.prompt('请输入批量拒绝理由', '填写理由', {
+      confirmButtonText: '提交', cancelButtonText: '取消', inputPlaceholder: '例如：材料不完整'
+    })
+    reason = String(r.value || '').trim()
+  } catch { return }
+  loading.value = true
+  try{
+    const ids = selectedRows.value.map(r=>r.id)
+    const results = await Promise.allSettled(ids.map(id=>rejectVolunteerApplication(id, reason || '批量拒绝')))
+    const ok = results.filter(r=>r.status==='fulfilled').length
+    const fail = results.length - ok
+    if (ok) ElMessage.success(`已拒绝${ok}条${fail?`，失败${fail}条`:''}`)
+    if (fail) ElMessage.error(`失败${fail}条`)
+    fetchList()
+  } finally { loading.value=false; selectedRows.value=[] }
+}
 </script>
 
 <template>
@@ -73,8 +110,19 @@ async function reject(row: VolunteerApplication){
         <el-radio-button label="all">全部</el-radio-button>
       </el-radio-group>
       <el-button @click="fetchList">刷新</el-button>
+      <div style="flex:1"></div>
+      <el-dropdown :hide-on-click="true" trigger="click">
+        <el-button type="primary">批量操作</el-button>
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item @click="bulkApprove">批量通过</el-dropdown-item>
+            <el-dropdown-item @click="bulkReject">批量拒绝</el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
     </div>
-    <el-table :data="rows" border stripe>
+    <el-table :data="rows" border stripe @selection-change="onSelectionChange">
+      <el-table-column type="selection" width="56" />
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="applicant_user_id" label="申请人ID" width="120" />
       <el-table-column label="状态" width="120">
