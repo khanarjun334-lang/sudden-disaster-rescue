@@ -14,7 +14,7 @@ SuddenDisasterRescue 是突发灾害救援系统的核心后端服务，基于 *
 - **安全认证**: Sa-Token (JWT)
 - **API 文档**: SpringDoc (Swagger 3)
 - **工具库**: Lombok, HuTool
-- **第三方服务**: 阿里云 SMS, 微信小程序 API
+- **邮件服务**: Spring Mail (邮箱验证码)
 
 ## 目录结构
 
@@ -32,7 +32,7 @@ SuddenDisasterRescue/
 │   │   │   ├── mapper/          # MyBatis Mapper 接口
 │   │   │   ├── notify/          # 消息通知模块
 │   │   │   ├── service/         # 业务逻辑层
-│   │   │   ├── sms/             # 短信服务
+│   │   │   ├── email/           # 邮件服务
 │   │   │   └── SDRApplication.java # 启动类
 │   │   └── resources/
 │   │       ├── mapper/          # MyBatis XML 映射文件
@@ -69,8 +69,7 @@ SuddenDisasterRescue/
 编辑 `src/main/resources/application.yml`，根据本地环境修改以下配置：
 - `spring.datasource`: 数据库连接信息
 - `spring.redis`: Redis 连接信息
-- `aliyun.sms`: 阿里云短信配置 (AccessKey 等)
-- `wechat.mp`: 微信小程序配置 (AppID, Secret)
+- `spring.mail`: 邮件服务配置 (SMTP服务器、账号密码等)
 
 ### 4. 编译与运行
 
@@ -91,10 +90,11 @@ java -jar target/SuddenDisasterRescue-0.0.1-SNAPSHOT.jar
 
 ## 核心模块说明
 
-- **Auth**: 基于 Sa-Token 实现的多端登录 (账号密码、手机验证码、微信一键登录)。
+- **Auth**: 基于 Sa-Token 实现的用户认证 (账号密码登录、邮箱验证码登录)。
 - **Disaster**: 灾情事件与报告的 CRUD。
 - **Task**: 救援任务的分配与状态流转。
-- **Notify**: 基于 RabbitMQ + WebSocket + SMS 的多渠道消息通知系统。
+- **Notify**: 基于 RabbitMQ + WebSocket 的多渠道消息通知系统。
+- **Email**: 邮箱验证码发送服务。
 
 ## 贡献指南
 
