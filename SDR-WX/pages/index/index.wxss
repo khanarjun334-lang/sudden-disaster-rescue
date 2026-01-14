@@ -68,3 +68,48 @@
 .sheet-actions button::after { border: none; }
 .cancel { background:#efefef; color:#333; box-shadow: none; }
 .submit { background: linear-gradient(180deg, #22cf7b 0%, #07c160 100%); color:#fff; box-shadow: 0 4px 12px rgba(7,193,96,0.20); }
+
+/* 灾害预警公告样式 */
+.announcements {
+  background: linear-gradient(135deg, #fff3cd 0%, #ffeeba 100%);
+  padding: 8px 12px;
+  border-bottom: 1px solid #ffc107;
+}
+.announce-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.announce-icon {
+  font-size: 14px;
+}
+.announce-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #856404;
+}
+.announce-swiper {
+  height: 36px;
+}
+.announce-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  padding: 0 4px;
+}
+.announce-text {
+  flex: 1;
+  font-size: 13px;
+  color: #856404;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.announce-time {
+  font-size: 11px;
+  color: #a67c00;
+  margin-left: 8px;
+  flex-shrink: 0;
+}

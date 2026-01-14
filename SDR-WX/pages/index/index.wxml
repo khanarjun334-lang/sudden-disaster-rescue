@@ -1,6 +1,22 @@
 <!--index.wxml-->
 <navigation-bar title="灾害救助平台" back="{{false}}" color="black" background="#FFF"></navigation-bar>
 <view class="home">
+  <!-- 灾害预警公告 -->
+  <view wx:if="{{announcements.length > 0}}" class="announcements">
+    <view class="announce-header">
+      <text class="announce-icon">⚠️</text>
+      <text class="announce-title">灾害预警</text>
+    </view>
+    <swiper class="announce-swiper" autoplay circular interval="5000" vertical="{{false}}">
+      <swiper-item wx:for="{{announcements}}" wx:key="id">
+        <view class="announce-item" bindtap="viewAnnouncement" data-id="{{item.id}}">
+          <text class="announce-text">{{item.title || item.content}}</text>
+          <text class="announce-time">{{item.time}}</text>
+        </view>
+      </swiper-item>
+    </swiper>
+  </view>
+
   <view class="map-wrap">
     <map
       id="mainMap"

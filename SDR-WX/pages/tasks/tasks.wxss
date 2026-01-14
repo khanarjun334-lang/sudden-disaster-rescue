@@ -6,7 +6,7 @@ page { height: 100vh; display: flex; flex-direction: column; }
 .list { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
 .item { background: #fff; border-radius: 8px; padding: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
 .row { display: flex; justify-content: space-between; font-size: 12px; color: #999; }
-.status { color: #07c160; }
+.status { font-weight: 600; }
 .badge { margin-left: 8px; font-size: 12px; border-radius: 10px; padding: 0 6px; line-height: 18px; }
 .mine { background: #e9f9f1; color: #07c160; border: 1px solid #b9eccc; }
 .addr { margin-top: 6px; color: #333; }

@@ -72,15 +72,25 @@ Page({
           }
           return map[v] || v
         }
+        const getStatusColor = (status) => {
+          const s = String(status || '').trim()
+          if (s.includes('待接受') || s.includes('待确认') || s.includes('已指派')) return '#FF8F1F' // 橙色
+          if (s.includes('执行中') || s.includes('已接受')) return '#07c160' // 绿色
+          if (s.includes('已完成')) return '#999' // 灰色
+          if (s.includes('已取消') || s.includes('已拒绝')) return '#999' // 灰色
+          return '#07c160' // 默认绿色
+        }
         const byTask = {}
         arr.forEach(x => {
           const tid = (x && (x.taskId || (x.task && x.task.id) || x.id))
           if (tid == null) return
+          const status = norm(x.taskStatus || x.assignmentStatus || '')
           const candidate = {
             id: tid,
             assignmentId: (x.assignmentId || (x.assignment && x.assignment.id) || null),
             eventId: (x.eventId || (x.event && x.event.id) || null),
-            status: norm(x.taskStatus || x.assignmentStatus || ''),
+            status,
+            statusColor: getStatusColor(status),
             createdAt: (x.taskCreatedAt || x.assignmentCreatedAt || ''),
             detail: (x.taskDescription || x.eventTitle || ''),
             location: {

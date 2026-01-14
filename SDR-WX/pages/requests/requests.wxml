@@ -1,4 +1,4 @@
-<navigation-bar title="上报反馈" back="{{false}}" color="black" background="#FFF"></navigation-bar>
+<navigation-bar title="救援进度" back="{{false}}" color="black" background="#FFF"></navigation-bar>
 <scroll-view class="scrollarea" scroll-y>
   <block wx:if="{{list.length === 0}}">
     <view class="empty">暂无上报记录</view>
@@ -6,16 +6,35 @@
   <block wx:else>
     <view class="list">
       <block wx:for="{{list}}" wx:key="id">
-        <view class="item">
+        <view class="item" bindtap="viewReportDetail" data-id="{{item.id}}">
           <view class="row">
-            <text class="status">{{item.displayStatus}}</text>
+            <text class="status" style="color: {{item.statusColor}}">{{item.statusText}}</text>
             <text class="time">{{item.createdAt}}</text>
           </view>
-          <view class="addr">{{item.location.address || item.location.name || ''}}</view>
-          <view class="desc">{{item.detail}}</view>
-          <view class="progress">
-            <text class="latest">最新进展：{{item.latestLabel}}</text>
-            <text class="timeline">（{{item.timeline}}）</text>
+          <view class="report-title">{{item.title}}</view>
+          <view class="location" wx:if="{{item.location.address}}">
+            <text class="location-icon">📍</text>
+            <text class="location-text">{{item.location.address}}</text>
+          </view>
+          <view class="description" wx:if="{{item.description}}">{{item.description}}</view>
+          <view class="progress-section">
+            <view class="progress-bar">
+              <view class="progress-step" wx:if="{{item.status === '待审核待验证' || item.status === '已验证为有效' || item.status === '已处置完成'}}">
+                <view class="step-dot active"></view>
+                <text class="step-text">已提交</text>
+              </view>
+              <view class="progress-line" wx:if="{{item.status === '已验证为有效' || item.status === '已处置完成'}}"></view>
+              <view class="progress-step" wx:if="{{item.status === '已验证为有效' || item.status === '已处置完成'}}">
+                <view class="step-dot active"></view>
+                <text class="step-text">处理中</text>
+              </view>
+              <view class="progress-line" wx:if="{{item.status === '已处置完成'}}"></view>
+              <view class="progress-step" wx:if="{{item.status === '已处置完成'}}">
+                <view class="step-dot active"></view>
+                <text class="step-text">已完成</text>
+              </view>
+            </view>
+            <view class="progress-text">{{item.progressText}}</view>
           </view>
         </view>
       </block>

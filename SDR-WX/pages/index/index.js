@@ -12,7 +12,8 @@ Page({
     hasLocation: false,
     selectingManual: false,
     candidateLat: null,
-    candidateLng: null
+    candidateLng: null,
+    announcements: []
   },
   onReady() { this.mapCtx = wx.createMapContext('mainMap', this) },
   onLoad() {
@@ -46,7 +47,67 @@ Page({
     const uid = wx.getStorageSync('uid') || ''
     this.setData({ userId: uid })
   },
-  onShow() {},
+  onShow() {
+    this.loadAnnouncements()
+  },
+  loadAnnouncements() {
+    const BASE_URL = wx.getStorageSync('BASE_URL') || ''
+    if (!BASE_URL) {
+      console.log('未配置BASE_URL，跳过加载公告')
+      return
+    }
+    
+    wx.request({
+      url: `${BASE_URL}/api/message-records/getAll`,
+      method: 'GET',
+      success: (res) => {
+        if (res.statusCode === 200 && res.data && res.data.data) {
+          const records = res.data.data || []
+          // 筛选出平台公告类型的消息，且受众为全体用户
+          const announcements = records
+            .filter(r => r.channel === '平台公告' && r.audienceType === '全体用户')
+            .map(r => ({
+              id: r.id,
+              title: r.title,
+              content: r.content,
+              time: this.formatTime(r.createdAt || r.sentAt)
+            }))
+            .slice(0, 5) // 只显示最新5条
+          
+          console.log('加载公告数量:', announcements.length)
+          this.setData({ announcements })
+        }
+      },
+      fail: (err) => {
+        console.error('加载公告失败:', err)
+      }
+    })
+  },
+  formatTime(timeStr) {
+    if (!timeStr) return ''
+    try {
+      const date = new Date(timeStr)
+      const now = new Date()
+      const diff = now - date
+      const minutes = Math.floor(diff / 60000)
+      const hours = Math.floor(diff / 3600000)
+      const days = Math.floor(diff / 86400000)
+      
+      if (minutes < 1) return '刚刚'
+      if (minutes < 60) return `${minutes}分钟前`
+      if (hours < 24) return `${hours}小时前`
+      if (days < 7) return `${days}天前`
+      
+      const month = date.getMonth() + 1
+      const day = date.getDate()
+      return `${month}月${day}日`
+    } catch (e) {
+      return ''
+    }
+  },
+  viewAnnouncement(e) {
+    // 暂不处理点击事件，只显示公告信息
+  },
   openSheet() { this.setData({ sheetOpen: true }) },
   closeSheet() { this.setData({ sheetOpen: false }) },
   onInputDetail(e) { this.setData({ 'form.detail': e.detail.value }) },
@@ -99,9 +160,49 @@ Page({
 
     Promise.all((photos || []).map(p => tryUpload(p))).then(imageUrls => {
       const uid = wx.getStorageSync('uid') || null
+      
+      // 智能生成标题
+      const generateTitle = (description) => {
+        if (!description || !description.trim()) return '现场险情上报'
+        
+        const desc = description.trim()
+        const keywords = {
+          '火': '火灾',
+          '烧': '火灾',
+          '着火': '火灾',
+          '水': '洪水',
+          '淹': '洪水',
+          '涝': '洪水',
+          '震': '地震',
+          '塌': '建筑倒塌',
+          '倒': '建筑倒塌',
+          '车祸': '交通事故',
+          '撞': '交通事故',
+          '事故': '交通事故',
+          '伤': '人员受伤',
+          '困': '人员被困',
+          '滑坡': '地质灾害',
+          '泥石流': '地质灾害',
+          '爆炸': '爆炸事故',
+          '毒': '危化品泄漏',
+          '漏': '危化品泄漏'
+        }
+        
+        // 检测关键词
+        for (const [key, type] of Object.entries(keywords)) {
+          if (desc.includes(key)) {
+            return `${type}险情`
+          }
+        }
+        
+        // 如果没有匹配关键词，使用描述前10个字
+        const shortDesc = desc.length > 10 ? desc.substring(0, 10) + '...' : desc
+        return `${shortDesc}`
+      }
+      
       const payload = {
         reporter: uid && !isNaN(Number(uid)) ? { id: Number(uid) } : null,
-        title: '现场险情',
+        title: generateTitle(detail),
         description: detail,
         level: 2,
         latitude: lat,

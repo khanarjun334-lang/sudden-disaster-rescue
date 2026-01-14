@@ -4,48 +4,42 @@
     <!-- 顶部方式选择：仅显示所选表单 -->
     <view class="card tabs circles">
       <view class="circle-wrap">
-        <view class="circle-btn {{method==='wechat' ? 'active' : ''}}" data-method="wechat" bindtap="chooseMethod">
-          <image class="circle-icon" src="/components/images/微信.png" mode="aspectFit"></image>
-        </view>
-        <text class="circle-label">微信登录</text>
-      </view>
-      <view class="circle-wrap">
         <view class="circle-btn {{method==='password' ? 'active' : ''}}" data-method="password" bindtap="chooseMethod">
           <image class="circle-icon" src="/components/images/密码.png" mode="aspectFit"></image>
         </view>
         <text class="circle-label">账号密码</text>
       </view>
       <view class="circle-wrap">
-        <view class="circle-btn {{method==='sms' ? 'active' : ''}}" data-method="sms" bindtap="chooseMethod">
+        <view class="circle-btn {{method==='email' ? 'active' : ''}}" data-method="email" bindtap="chooseMethod">
           <image class="circle-icon" src="/components/images/短信.png" mode="aspectFit"></image>
         </view>
-        <text class="circle-label">短信登录</text>
+        <text class="circle-label">邮箱登录</text>
       </view>
     </view>
 
     <!-- 账号密码登录 -->
     <view wx:if="{{method==='password'}}" class="card">
       <view class="title">账号密码登录</view>
-      <input class="input" placeholder="用户名" value="{{username}}" bindinput="onInputUsername" />
+      <input class="input" placeholder="用户名/邮箱" value="{{username}}" bindinput="onInputUsername" />
       <input class="input" password placeholder="密码" value="{{password}}" bindinput="onInputPassword" />
-      <button type="primary" bindtap="loginWithPassword">账号密码登录</button>
+      <button type="primary" bindtap="loginWithPassword">登录</button>
     </view>
 
-    <!-- 微信登录 -->
-    <view wx:if="{{method==='wechat'}}" class="card">
-      <view class="title">微信登录</view>
-      <button type="primary" bindtap="loginWithWeChat">微信登录</button>
-    </view>
-
-    <!-- 短信登录 -->
-    <view wx:if="{{method==='sms'}}" class="card">
-      <view class="title">手机号短信登录</view>
+    <!-- 邮箱验证码登录 -->
+    <view wx:if="{{method==='email'}}" class="card">
+      <view class="title">邮箱验证码登录</view>
+      <view class="tip">新用户将自动创建账号</view>
+      <input class="input" placeholder="请输入邮箱" value="{{email}}" bindinput="onInputEmail" />
       <view class="row">
-        <input class="input flex" placeholder="手机号" value="{{phone}}" bindinput="onInputPhone" />
-        <button size="mini" bindtap="sendCode" disabled="{{countdown>0}}">{{countdown>0 ? countdown + 's' : '发送验证码'}}</button>
+        <input class="input flex" placeholder="验证码" value="{{emailCode}}" bindinput="onInputEmailCode" />
+        <button size="mini" bindtap="sendEmailCode" disabled="{{countdown>0 || sending}}">{{countdown>0 ? countdown + 's' : '发送验证码'}}</button>
       </view>
-      <input class="input" placeholder="验证码" value="{{code}}" bindinput="onInputCode" />
-      <button type="primary" bindtap="loginWithSms">短信登录</button>
+      <button type="primary" bindtap="loginWithEmail">登录</button>
+    </view>
+
+    <!-- 忘记密码 -->
+    <view class="forgot-bar">
+      <text class="link" bindtap="goForgotPassword">忘记密码？</text>
     </view>
 
     <!-- 无后端时角色选择占位 -->

@@ -22,3 +22,7 @@ page { height: 100vh; display: flex; flex-direction: column; }
 .circle-btn.active { background:#e9f9f1; color:#07c160; border-color:#07c160; box-shadow:0 4px 10px rgba(7,193,96,0.15); }
 .circle-btn.active .circle-icon { transform: scale(1.05); }
 .circle-label { font-size:12px; color:#666; }
+
+/* 忘记密码 */
+.forgot-bar { display:flex; justify-content:center; padding: 8px 0; }
+.forgot-bar .link { color: #07c160; font-size: 14px; background: transparent; border: none; }

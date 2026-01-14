@@ -1,12 +1,97 @@
 page { height: 100vh; display: flex; flex-direction: column; }
-.scrollarea { flex: 1; }
+.scrollarea { flex: 1; background: #f5f5f5; }
 .empty { padding: 24px; text-align: center; color: #666; }
 .list { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
-.item { background: #fff; border-radius: 8px; padding: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
-.row { display: flex; justify-content: space-between; font-size: 12px; color: #999; }
-.status { color: #07c160; }
-.addr { margin-top: 6px; color: #333; }
-.desc { margin-top: 4px; color: #666; }
-.progress { margin-top: 6px; font-size: 12px; color: #666; }
-.latest { color: #07c160; font-weight: 600; }
-.timeline { color: #999; margin-left: 4px; }
+.item { 
+  background: #fff; 
+  border-radius: 8px; 
+  padding: 14px; 
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  border-left: 4px solid #07c160;
+}
+.row { 
+  display: flex; 
+  justify-content: space-between; 
+  align-items: center;
+  margin-bottom: 10px;
+}
+.status { 
+  font-size: 14px; 
+  font-weight: 600;
+}
+.time { 
+  font-size: 12px; 
+  color: #999; 
+}
+.report-title { 
+  font-size: 16px; 
+  font-weight: 600; 
+  color: #333; 
+  margin-bottom: 8px;
+}
+.location {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.location-icon {
+  font-size: 14px;
+}
+.location-text {
+  font-size: 13px;
+  color: #666;
+}
+.description {
+  font-size: 13px;
+  color: #666;
+  line-height: 1.5;
+  margin-bottom: 12px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.progress-section {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f0;
+}
+.progress-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-bottom: 8px;
+}
+.progress-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.step-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #e0e0e0;
+}
+.step-dot.active {
+  background: #07c160;
+}
+.step-text {
+  font-size: 11px;
+  color: #999;
+  white-space: nowrap;
+}
+.progress-line {
+  width: 40px;
+  height: 2px;
+  background: #07c160;
+  margin: 0 8px;
+  margin-bottom: 16px;
+}
+.progress-text {
+  font-size: 12px;
+  color: #666;
+  line-height: 1.5;
+}

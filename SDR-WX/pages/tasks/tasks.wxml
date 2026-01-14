@@ -19,7 +19,7 @@
       <block wx:for="{{list}}" wx:key="id">
         <view class="item" bindtap="openTask" data-id="{{item.id}}">
           <view class="row">
-            <text class="status">{{item.status}}</text>
+            <text class="status" style="color: {{item.statusColor}}">{{item.status}}</text>
             <text class="badge mine" wx:if="{{item.mine}}">我的任务</text>
             <text class="time">{{item.createdAt}}</text>
           </view>
