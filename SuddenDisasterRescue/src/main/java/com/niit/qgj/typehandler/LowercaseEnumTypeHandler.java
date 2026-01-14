@@ -117,7 +117,6 @@ public class LowercaseEnumTypeHandler<E extends Enum<E>> extends BaseTypeHandler
                 String e = raw.toLowerCase();
                 if (e.equals("platform_notice")) return (E) Channel.站内通知;
                 if (e.equals("announcement")) return (E) Channel.平台公告;
-                if (e.equals("sms")) return (E) Channel.短信;
                 if (e.equals("email")) return (E) Channel.电子邮件;
             }
             if (type == TaskType.class) {
@@ -162,7 +161,6 @@ public class LowercaseEnumTypeHandler<E extends Enum<E>> extends BaseTypeHandler
                 String e = raw.toLowerCase();
                 if (e.equals("pending")) return (E) ReportStatus.待审核待验证;
                 if (e.equals("verified")) return (E) ReportStatus.已验证为有效;
-                if (e.equals("assigned")) return (E) ReportStatus.已分派处理;
                 if (e.equals("resolved")) return (E) ReportStatus.已处置完成;
                 if (e.equals("rejected")) return (E) ReportStatus.已驳回无效上报;
             }

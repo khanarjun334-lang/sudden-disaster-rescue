@@ -139,11 +139,21 @@ export async function resetPasswordBySms(countryCode: string, phone: string, cod
   ensureOk(result)
 }
 
-export async function sendEmailCode(email: string): Promise<{ success: boolean; code: number; message?: string }> {
+export async function sendEmailCode(email: string, scene: string = 'login'): Promise<{ success: boolean; code: number; message?: string }> {
   try {
-    const resp = await http.post('/auth/email/send', { email })
+    const resp = await http.post('/auth/email/send', { email, scene })
     return resp.data as any
   } catch (e: any) {
     return { success: false, code: 503, message: 'email provider disabled' } as any
   }
+}
+
+export async function emailLogin(email: string, code: string): Promise<{ token?: string; userId?: number }> {
+  const resp = await http.post('/auth/email/login', { email, code })
+  const payload = (resp.data as any)?.data || {}
+  const headerToken = (resp.headers as any)?.satoken || (resp.headers as any)?.authorization
+  const bodyToken = payload?.tokenValue || (resp.data as any)?.token || payload?.token
+  const token = bodyToken || headerToken
+  if (token) localStorage.setItem('satoken', token)
+  return { token, userId: payload?.userId }
 }

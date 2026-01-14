@@ -3,9 +3,13 @@
   <view class="card">
     <view class="title">创建账户</view>
     <input class="input" placeholder="用户名" value="{{username}}" bindinput="onInputUsername" />
+    <input class="input" placeholder="邮箱" value="{{email}}" bindinput="onInputEmail" />
+    <view class="row">
+      <input class="input flex" placeholder="邮箱验证码" value="{{emailCode}}" bindinput="onInputEmailCode" />
+      <button size="mini" bindtap="sendEmailCode" disabled="{{countdown>0}}">{{countdown>0 ? countdown + 's' : '发送验证码'}}</button>
+    </view>
     <input class="input" password placeholder="密码" value="{{password}}" bindinput="onInputPassword" />
     <input class="input" password placeholder="确认密码" value="{{confirm}}" bindinput="onInputConfirm" />
-    <input class="input" placeholder="手机号(可选)" value="{{phone}}" bindinput="onInputPhone" />
-    <button type="primary" bindtap="submit">注册</button>
+    <button type="primary" bindtap="submit" disabled="{{submitting}}">注册</button>
   </view>
 </scroll-view>

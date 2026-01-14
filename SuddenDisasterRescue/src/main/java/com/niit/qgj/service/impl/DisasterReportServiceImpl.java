@@ -120,14 +120,15 @@ public class DisasterReportServiceImpl implements DisasterReportService {
         inSite.role = "管理员";
         notificationPublisher.publish(inSite);
 
-        NotificationEvent sms = new NotificationEvent();
-        sms.sceneCode = inSite.sceneCode;
-        sms.channel = Channel.短信;
-        sms.title = inSite.title;
-        sms.content = inSite.content;
-        sms.audienceType = inSite.audienceType;
-        sms.role = "管理员";
-        notificationPublisher.publish(sms);
+        // 改为邮箱通知
+        NotificationEvent email = new NotificationEvent();
+        email.sceneCode = inSite.sceneCode;
+        email.channel = Channel.电子邮件;
+        email.title = inSite.title;
+        email.content = inSite.content;
+        email.audienceType = inSite.audienceType;
+        email.role = "管理员";
+        notificationPublisher.publish(email);
     }
 
     private String buildNotificationContent(DisasterReport report, DisasterEvent event) {
@@ -159,12 +160,81 @@ public class DisasterReportServiceImpl implements DisasterReportService {
 
     private void normalizeReport(DisasterReport r) {
         if (r == null) return;
+        
+        // 智能优化标题
+        if (r.getTitle() != null) {
+            String title = r.getTitle().trim();
+            // 如果标题是默认的"现场险情"或太短，尝试从描述生成更好的标题
+            if (title.equals("现场险情") || title.equals("现场险情上报") || title.length() < 3) {
+                String betterTitle = generateSmartTitle(r);
+                if (betterTitle != null && !betterTitle.isEmpty()) {
+                    r.setTitle(betterTitle);
+                }
+            }
+        }
+        
         if (r.getTemplateCode() != null && r.getTemplateCode().trim().isEmpty()) r.setTemplateCode(null);
         if (r.getAddress() != null && r.getAddress().trim().isEmpty()) r.setAddress(null);
         if (r.getMediaUrls() != null) {
             String m = r.getMediaUrls().trim();
             if (m.isEmpty()) r.setMediaUrls(null);
         }
+    }
+    
+    private String generateSmartTitle(DisasterReport report) {
+        if (report == null) return null;
+        
+        String desc = report.getDescription();
+        if (desc == null || desc.trim().isEmpty()) {
+            return "现场险情上报";
+        }
+        
+        desc = desc.trim();
+        
+        // 关键词检测
+        if (desc.contains("火") || desc.contains("烧") || desc.contains("着火") || desc.contains("燃")) {
+            return "火灾险情";
+        }
+        if (desc.contains("水") || desc.contains("淹") || desc.contains("涝") || desc.contains("洪")) {
+            return "洪水险情";
+        }
+        if (desc.contains("震") || desc.contains("地震")) {
+            return "地震险情";
+        }
+        if (desc.contains("塌") || desc.contains("倒塌")) {
+            return "建筑倒塌险情";
+        }
+        if (desc.contains("车祸") || desc.contains("撞车") || desc.contains("交通事故")) {
+            return "交通事故";
+        }
+        if (desc.contains("伤") || desc.contains("受伤")) {
+            return "人员受伤";
+        }
+        if (desc.contains("困") || desc.contains("被困") || desc.contains("求救")) {
+            return "人员被困";
+        }
+        if (desc.contains("滑坡") || desc.contains("泥石流")) {
+            return "地质灾害";
+        }
+        if (desc.contains("爆炸")) {
+            return "爆炸事故";
+        }
+        if (desc.contains("毒") || desc.contains("泄漏") || desc.contains("化学品")) {
+            return "危化品泄漏";
+        }
+        if (desc.contains("停电") || desc.contains("断电")) {
+            return "电力故障";
+        }
+        if (desc.contains("漏水") || desc.contains("管道")) {
+            return "管道破裂";
+        }
+        
+        // 如果没有匹配关键词，使用描述前15个字
+        if (desc.length() > 15) {
+            return desc.substring(0, 15) + "...";
+        }
+        
+        return desc;
     }
 
     private String initMediaFromReport(DisasterReport report) {

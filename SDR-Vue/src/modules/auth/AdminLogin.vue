@@ -3,7 +3,7 @@ import { ref, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 import { ElMessage } from 'element-plus'
-import { createAdmin, registerAdminAndLogin, sendSmsCode, smsLogin } from '../../api/authService'
+import { registerAdminAndLogin, sendEmailCode, emailLogin } from '../../api/authService'
 
 const route = useRoute()
 const router = useRouter()
@@ -16,7 +16,6 @@ const loading = ref(false)
 // 注册表单
 const activeTab = ref<'login' | 'register'>('login')
 const regKey = ref('')
-const regAdminKey = ref('')
 const regUsername = ref('')
 const regPassword = ref('')
 const regPassword2 = ref('')
@@ -24,11 +23,17 @@ const regNickname = ref('')
 const regPhone = ref('')
 const regEmail = ref('')
 
-const smsPhone = ref('')
-const smsCode = ref('')
-const smsSending = ref(false)
-const smsCooldown = ref(0)
-let smsTimer: any = null
+// 邮箱登录
+const emailAddr = ref('')
+const emailCode = ref('')
+const emailSending = ref(false)
+const emailCooldown = ref(0)
+let emailTimer: any = null
+
+// 邮箱格式验证
+function isValidEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+}
 
 async function submit() {
   if (!username.value || !password.value) {
@@ -37,11 +42,15 @@ async function submit() {
   }
   loading.value = true
   try {
+    console.log('[AdminLogin] Starting login...')
     await auth.login(username.value, password.value)
     const redirect = (route.query.redirect as string) || '/admin/dashboard'
+    console.log('[AdminLogin] Login successful, redirecting to:', redirect)
     ElMessage.success('登录成功')
-    router.replace(redirect)
+    await router.replace(redirect)
+    console.log('[AdminLogin] Router replace completed')
   } catch (e: any) {
+    console.error('[AdminLogin] Login failed:', e)
     ElMessage.error(e?.message || '登录失败')
   } finally {
     loading.value = false
@@ -59,7 +68,6 @@ async function submitRegister() {
   }
   loading.value = true
   try {
-    // 原子化：注册并登录，避免创建未可见时立即登录导致查不到用户
     const { token, userId } = await registerAdminAndLogin({
       key: regKey.value,
       username: regUsername.value,
@@ -68,7 +76,6 @@ async function submitRegister() {
       email: regEmail.value || undefined,
       password: regPassword.value
     })
-    // 写入登录状态并拉取用户信息
     auth.setToken(token)
     auth.setUserId(userId ?? null)
     if (userId) {
@@ -85,34 +92,36 @@ async function submitRegister() {
 }
 
 async function sendCode() {
-  if (!smsPhone.value) { ElMessage.error('请输入手机号'); return }
-  smsSending.value = true
+  if (!emailAddr.value) { ElMessage.error('请输入邮箱'); return }
+  if (!isValidEmail(emailAddr.value)) { ElMessage.error('请输入正确的邮箱格式'); return }
+  emailSending.value = true
   try {
-    const resp: any = await sendSmsCode(smsPhone.value, '86', 'login')
+    const resp: any = await sendEmailCode(emailAddr.value, 'login')
     if (resp?.code === 503) {
-      ElMessage.info('短信功能未启用')
+      ElMessage.info('邮箱验证码服务未启用')
     } else {
       ElMessage.success('验证码已发送')
-      smsCooldown.value = 60
-      if (smsTimer) { try { clearInterval(smsTimer) } catch {} }
-      smsTimer = setInterval(() => {
-        if (smsCooldown.value <= 1) {
-          smsCooldown.value = 0
-          try { clearInterval(smsTimer) } catch {}
-          smsTimer = null
+      emailCooldown.value = 60
+      if (emailTimer) { try { clearInterval(emailTimer) } catch {} }
+      emailTimer = setInterval(() => {
+        if (emailCooldown.value <= 1) {
+          emailCooldown.value = 0
+          try { clearInterval(emailTimer) } catch {}
+          emailTimer = null
         } else {
-          smsCooldown.value = smsCooldown.value - 1
+          emailCooldown.value = emailCooldown.value - 1
         }
       }, 1000)
     }
-  } catch (e: any) { ElMessage.error(e?.message || '发送失败') } finally { smsSending.value = false }
+  } catch (e: any) { ElMessage.error(e?.message || '发送失败') } finally { emailSending.value = false }
 }
 
-async function submitSmsLogin() {
-  if (!smsPhone.value || !smsCode.value) { ElMessage.error('请输入手机号和验证码'); return }
+async function submitEmailLogin() {
+  if (!emailAddr.value || !emailCode.value) { ElMessage.error('请输入邮箱和验证码'); return }
+  if (!isValidEmail(emailAddr.value)) { ElMessage.error('请输入正确的邮箱格式'); return }
   loading.value = true
   try {
-    const { token, userId } = await smsLogin('86', smsPhone.value, smsCode.value)
+    const { token, userId } = await emailLogin(emailAddr.value, emailCode.value)
     if (!token) throw new Error('登录失败')
     auth.setToken(token)
     auth.setUserId(userId ?? null)
@@ -135,8 +144,8 @@ async function submitSmsLogin() {
 }
 
 onUnmounted(() => {
-  if (smsTimer) { try { clearInterval(smsTimer) } catch {} }
-  smsTimer = null
+  if (emailTimer) { try { clearInterval(emailTimer) } catch {} }
+  emailTimer = null
 })
 </script>
 
@@ -159,22 +168,22 @@ onUnmounted(() => {
             <el-alert type="info" :closable="false" title="此后台仅限管理员访问" />
           </el-form>
         </el-tab-pane>
-        <el-tab-pane label="短信登录" name="sms">
-          <h2>管理员短信登录</h2>
+        <el-tab-pane label="邮箱登录" name="email">
+          <h2>管理员邮箱登录</h2>
           <el-form label-width="90px">
-            <el-form-item label="手机号" required>
-              <el-input v-model="smsPhone" />
+            <el-form-item label="邮箱" required>
+              <el-input v-model="emailAddr" type="email" placeholder="请输入邮箱地址" />
             </el-form-item>
             <el-form-item label="验证码" required>
               <div style="display:flex;gap:8px;align-items:center;">
-                <el-input v-model="smsCode" />
-                <el-button :loading="smsSending" :disabled="smsSending || smsCooldown>0" @click="sendCode">{{ smsCooldown>0 ? `重新发送(${smsCooldown}s)` : '发送验证码' }}</el-button>
+                <el-input v-model="emailCode" />
+                <el-button :loading="emailSending" :disabled="emailSending || emailCooldown>0" @click="sendCode">{{ emailCooldown>0 ? `重新发送(${emailCooldown}s)` : '发送验证码' }}</el-button>
               </div>
             </el-form-item>
             <el-form-item>
-              <el-button type="primary" @click="submitSmsLogin">登录</el-button>
+              <el-button type="primary" @click="submitEmailLogin">登录</el-button>
             </el-form-item>
-            <el-alert type="info" :closable="false" title="需绑定管理员手机号方可登录后台" />
+            <el-alert type="info" :closable="false" title="需绑定管理员邮箱方可登录后台" />
           </el-form>
         </el-tab-pane>
         <el-tab-pane label="注册" name="register">
@@ -195,11 +204,8 @@ onUnmounted(() => {
             <el-form-item label="昵称">
               <el-input v-model="regNickname" />
             </el-form-item>
-            <el-form-item label="手机号">
-              <el-input v-model="regPhone" />
-            </el-form-item>
             <el-form-item label="邮箱">
-              <el-input v-model="regEmail" />
+              <el-input v-model="regEmail" type="email" />
             </el-form-item>
             <el-form-item>
               <el-button type="primary" @click="submitRegister">注册并登录</el-button>
@@ -209,7 +215,6 @@ onUnmounted(() => {
       </el-tabs>
     </el-card>
   </div>
-  
 </template>
 
 <style scoped>

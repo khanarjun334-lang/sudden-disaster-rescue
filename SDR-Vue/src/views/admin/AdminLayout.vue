@@ -6,7 +6,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useNotificationsStore } from '@/stores/notifications'
 import type { NotificationItem } from '@/stores/notifications'
 import { Bell } from '@element-plus/icons-vue'
-import { DataBoard, User, MapLocation, Edit, UserFilled, List, Promotion, Document, Setting, Message, Fold, Expand, Link, ArrowDown, Delete } from '@element-plus/icons-vue'
+import { DataBoard, User, MapLocation, Edit, UserFilled, List, Document, Setting, Message, Fold, Expand, ArrowDown, Delete } from '@element-plus/icons-vue'
 import { changePassword, sendSmsCode, sendEmailCode, rebindPhone, resetPasswordBySms, bindPhone } from '@/api/authService'
 import { uploadUserAvatar, updateUser } from '@/api/userService'
 import type { UploadRequestOptions } from 'element-plus'
@@ -318,10 +318,7 @@ onUnmounted(() => {
           <el-icon><List /></el-icon>
           <template #title>任务管理</template>
         </el-menu-item>
-        <el-menu-item index="/admin/commands" @click="go('/admin/commands')">
-          <el-icon><Promotion /></el-icon>
-          <template #title>指令管理</template>
-        </el-menu-item>
+
         <el-menu-item index="/admin/templates" @click="go('/admin/templates')">
           <el-icon><Document /></el-icon>
           <template #title>通知模板</template>
@@ -334,10 +331,7 @@ onUnmounted(() => {
           <el-icon><Message /></el-icon>
           <template #title>通知记录</template>
         </el-menu-item>
-        <el-menu-item index="/admin/oauth-accounts" @click="go('/admin/oauth-accounts')">
-          <el-icon><Link /></el-icon>
-          <template #title>OAuth账户</template>
-        </el-menu-item>
+
         <el-menu-item index="/admin/task-assignments" @click="go('/admin/task-assignments')">
           <el-icon><List /></el-icon>
           <template #title>任务指派</template>

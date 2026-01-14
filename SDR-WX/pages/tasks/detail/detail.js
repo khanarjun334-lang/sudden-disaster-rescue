@@ -14,8 +14,11 @@ Page({
     polyline: [],
     markers: [],
     start: { latitude: 0, longitude: 0, name: '' },
-    selectingStart: false
+    selectingStart: false,
+    showAcceptModal: false,
+    taskPhase: 'pending' // pending, accepted, in_progress, completed, cancelled
   },
+
   onLoad(options) {
     const id = options && options.id ? decodeURIComponent(options.id) : ''
     const assignmentId = options && options.assignmentId ? decodeURIComponent(options.assignmentId) : ''
@@ -23,31 +26,299 @@ Page({
     const dest = {
       latitude: Number(options.latitude || 0),
       longitude: Number(options.longitude || 0),
-      name: options.address || '目的地'
+      name: options.address ? decodeURIComponent(options.address) : '目的地'
     }
-    const norm = (s) => {
-      const v = String(s || '').trim()
-      if (!v) return ''
-      const map = {
-        'assigned': '已指派执行人',
-        'in_progress': '执行中',
-        'completed': '已完成',
-        'cancelled': '已取消',
-        'rejected': '已拒绝',
-        'created': '待确认'
-      }
-      return map[v] || v
+    // 解码状态参数
+    const rawStatus = options.status ? decodeURIComponent(options.status) : ''
+    const status = this.normalizeStatus(rawStatus)
+    const taskPhase = this.getTaskPhase(status)
+    console.log('任务详情加载 - rawStatus:', rawStatus, 'status:', status, 'taskPhase:', taskPhase)
+    
+    // 格式化时间
+    const createdAt = options.createdAt ? this.formatDateTime(decodeURIComponent(options.createdAt)) : ''
+    
+    const task = { 
+      id, 
+      status, 
+      detail: (options.detail ? decodeURIComponent(options.detail) : ''), 
+      createdAt
     }
-    const task = { id, status: norm(options.status || ''), detail: (options.detail ? decodeURIComponent(options.detail) : ''), createdAt: options.createdAt || '' }
     const platform = (wx.getDeviceInfo && wx.getDeviceInfo().platform) || (wx.getSystemInfoSync().platform) || ''
     const isDevtools = platform === 'devtools'
-    this.setData({ task, dest, isDevtools, assignmentId, eventId })
+    
+    this.setData({ task, dest, isDevtools, assignmentId, eventId, taskPhase })
+    
+    // 如果是待指派状态，显示接受/拒绝弹窗
+    if (taskPhase === 'pending') {
+      this.setData({ showAcceptModal: true })
+    }
+    
     this.preparePreview()
   },
+
+  formatDateTime(dateStr) {
+    if (!dateStr) return ''
+    try {
+      const date = new Date(dateStr)
+      const year = date.getFullYear()
+      const month = (date.getMonth() + 1).toString().padStart(2, '0')
+      const day = date.getDate().toString().padStart(2, '0')
+      const hour = date.getHours().toString().padStart(2, '0')
+      const minute = date.getMinutes().toString().padStart(2, '0')
+      const second = date.getSeconds().toString().padStart(2, '0')
+      return `${year}-${month}-${day} ${hour}:${minute}:${second}`
+    } catch (e) {
+      return dateStr
+    }
+  },
+
+  normalizeStatus(s) {
+    const v = String(s || '').trim()
+    if (!v) return ''
+    const map = {
+      'assigned': '已指派执行人',
+      'accepted': '已接受',
+      'in_progress': '执行中',
+      'completed': '已完成',
+      'cancelled': '已取消',
+      'rejected': '已拒绝',
+      'created': '待确认'
+    }
+    return map[v] || v
+  },
+
+  getTaskPhase(status) {
+    if (!status) return 'pending'
+    const s = String(status).trim()
+    // 已完成或已取消的任务
+    if (s.includes('已完成') || s.includes('completed')) return 'completed'
+    if (s.includes('已取消') || s.includes('cancelled')) return 'completed'
+    if (s.includes('已拒绝') || s.includes('rejected')) return 'completed'
+    // 执行中的任务
+    if (s.includes('执行中') || s.includes('in_progress')) return 'in_progress'
+    // 已接受的任务
+    if (s.includes('已接受') || s.includes('accepted')) return 'accepted'
+    // 待接受的任务（已指派但未接受）
+    if (s.includes('已指派') || s.includes('assigned') || s.includes('待确认') || s.includes('created')) return 'pending'
+    return 'pending'
+  },
+
+  closeAcceptModal() {
+    // 点击遮罩不关闭，必须选择接受或拒绝
+  },
+
+  preventClose() {
+    // 阻止事件冒泡
+  },
+
+  // 接受指派
+  acceptAssignment() {
+    const { assignmentId } = this.data
+    if (!assignmentId) {
+      wx.showToast({ title: '缺少分配ID', icon: 'none' })
+      return
+    }
+    const BASE_URL = wx.getStorageSync('BASE_URL') || ''
+    const token = wx.getStorageSync('satoken') || wx.getStorageSync('token') || ''
+    if (!BASE_URL) {
+      wx.showToast({ title: '后端未配置', icon: 'none' })
+      return
+    }
+    wx.showLoading({ title: '处理中...', mask: true })
+    wx.request({
+      url: `${BASE_URL}/api/task-assignments/accept/${encodeURIComponent(assignmentId)}`,
+      method: 'POST',
+      header: token ? { satoken: token, Authorization: `Bearer ${token}` } : {},
+      success: (res) => {
+        wx.hideLoading()
+        const ok = res && Number(res.statusCode) >= 200 && Number(res.statusCode) < 300
+        const body = (res && res.data) || {}
+        if (!ok || (body && body.success === false)) {
+          wx.showToast({ title: String(body.message || '操作失败'), icon: 'none' })
+          return
+        }
+        this.setData({ 
+          showAcceptModal: false, 
+          taskPhase: 'accepted',
+          task: Object.assign({}, this.data.task, { status: '已接受' })
+        })
+        wx.showToast({ title: '已接受指派', icon: 'success' })
+      },
+      fail: () => {
+        wx.hideLoading()
+        wx.showToast({ title: '操作失败', icon: 'none' })
+      }
+    })
+  },
+
+  // 拒绝指派
+  rejectAssignment() {
+    const { assignmentId } = this.data
+    if (!assignmentId) {
+      wx.showToast({ title: '缺少分配ID', icon: 'none' })
+      return
+    }
+    wx.showModal({
+      title: '确认拒绝',
+      content: '确定要拒绝此任务指派吗？',
+      success: (res) => {
+        if (!res.confirm) return
+        const BASE_URL = wx.getStorageSync('BASE_URL') || ''
+        const token = wx.getStorageSync('satoken') || wx.getStorageSync('token') || ''
+        if (!BASE_URL) {
+          wx.showToast({ title: '后端未配置', icon: 'none' })
+          return
+        }
+        wx.showLoading({ title: '处理中...', mask: true })
+        wx.request({
+          url: `${BASE_URL}/api/task-assignments/reject/${encodeURIComponent(assignmentId)}`,
+          method: 'POST',
+          header: token ? { satoken: token, Authorization: `Bearer ${token}` } : {},
+          success: (res) => {
+            wx.hideLoading()
+            const ok = res && Number(res.statusCode) >= 200 && Number(res.statusCode) < 300
+            if (ok) {
+              wx.showToast({ title: '已拒绝指派', icon: 'success' })
+              setTimeout(() => wx.navigateBack(), 1000)
+            } else {
+              wx.showToast({ title: '操作失败', icon: 'none' })
+            }
+          },
+          fail: () => {
+            wx.hideLoading()
+            wx.showToast({ title: '操作失败', icon: 'none' })
+          }
+        })
+      }
+    })
+  },
+
+  // 确认真实险情
+  confirmRealDisaster() {
+    const { assignmentId } = this.data
+    if (!assignmentId) {
+      wx.showToast({ title: '缺少分配ID', icon: 'none' })
+      return
+    }
+    const BASE_URL = wx.getStorageSync('BASE_URL') || ''
+    const token = wx.getStorageSync('satoken') || wx.getStorageSync('token') || ''
+    if (!BASE_URL) {
+      wx.showToast({ title: '后端未配置', icon: 'none' })
+      return
+    }
+    wx.showLoading({ title: '处理中...', mask: true })
+    wx.request({
+      url: `${BASE_URL}/api/task-assignments/confirm-real/${encodeURIComponent(assignmentId)}`,
+      method: 'POST',
+      header: token ? { satoken: token, Authorization: `Bearer ${token}` } : {},
+      success: (res) => {
+        wx.hideLoading()
+        const ok = res && Number(res.statusCode) >= 200 && Number(res.statusCode) < 300
+        const body = (res && res.data) || {}
+        if (!ok || (body && body.success === false)) {
+          wx.showToast({ title: String(body.message || '操作失败'), icon: 'none' })
+          return
+        }
+        this.setData({ 
+          taskPhase: 'in_progress',
+          task: Object.assign({}, this.data.task, { status: '执行中' })
+        })
+        wx.showToast({ title: '已确认真实险情', icon: 'success' })
+      },
+      fail: () => {
+        wx.hideLoading()
+        wx.showToast({ title: '操作失败', icon: 'none' })
+      }
+    })
+  },
+
+  // 确认虚假上报
+  confirmFakeReport() {
+    const { assignmentId } = this.data
+    if (!assignmentId) {
+      wx.showToast({ title: '缺少分配ID', icon: 'none' })
+      return
+    }
+    wx.showModal({
+      title: '确认虚假上报',
+      content: '确定此为虚假上报吗？任务将被取消。',
+      success: (res) => {
+        if (!res.confirm) return
+        const BASE_URL = wx.getStorageSync('BASE_URL') || ''
+        const token = wx.getStorageSync('satoken') || wx.getStorageSync('token') || ''
+        if (!BASE_URL) {
+          wx.showToast({ title: '后端未配置', icon: 'none' })
+          return
+        }
+        wx.showLoading({ title: '处理中...', mask: true })
+        wx.request({
+          url: `${BASE_URL}/api/task-assignments/confirm-fake/${encodeURIComponent(assignmentId)}`,
+          method: 'POST',
+          header: token ? { satoken: token, Authorization: `Bearer ${token}` } : {},
+          success: (res) => {
+            wx.hideLoading()
+            const ok = res && Number(res.statusCode) >= 200 && Number(res.statusCode) < 300
+            if (ok) {
+              this.setData({ 
+                taskPhase: 'completed',
+                task: Object.assign({}, this.data.task, { status: '已取消' })
+              })
+              wx.showToast({ title: '已确认虚假上报', icon: 'success' })
+            } else {
+              wx.showToast({ title: '操作失败', icon: 'none' })
+            }
+          },
+          fail: () => {
+            wx.hideLoading()
+            wx.showToast({ title: '操作失败', icon: 'none' })
+          }
+        })
+      }
+    })
+  },
+
+  // 完成任务
+  completeTask() {
+    const { assignmentId, eventId } = this.data
+    if (!assignmentId) {
+      wx.showToast({ title: '缺少分配ID', icon: 'none' })
+      return
+    }
+    const BASE_URL = wx.getStorageSync('BASE_URL') || ''
+    const token = wx.getStorageSync('satoken') || wx.getStorageSync('token') || ''
+    if (!BASE_URL) {
+      wx.showToast({ title: '后端未配置', icon: 'none' })
+      return
+    }
+    wx.showLoading({ title: '提交中...', mask: true })
+    wx.request({
+      url: `${BASE_URL}/api/task-assignments/complete/${encodeURIComponent(assignmentId)}`,
+      method: 'POST',
+      header: token ? { satoken: token, Authorization: `Bearer ${token}` } : {},
+      success: (res) => {
+        wx.hideLoading()
+        const ok = res && Number(res.statusCode) >= 200 && Number(res.statusCode) < 300
+        const body = (res && res.data) || {}
+        if (!ok || (body && body.success === false)) {
+          wx.showToast({ title: String(body.message || '更新失败'), icon: 'none' })
+          return
+        }
+        this.setData({ 
+          taskPhase: 'completed',
+          task: Object.assign({}, this.data.task, { status: '已完成' })
+        })
+        wx.showToast({ title: '任务已完成', icon: 'success' })
+      },
+      fail: () => {
+        wx.hideLoading()
+        wx.showToast({ title: '更新失败', icon: 'none' })
+      }
+    })
+  },
+
   preparePreview() {
     const { dest } = this.data
     if (!dest.latitude || !dest.longitude) return
-    const amapKey = AMAP_KEY
     const end = { latitude: dest.latitude, longitude: dest.longitude }
     try {
       const gl = wx.getStorageSync('GLOBAL_LOCATION') || {}
@@ -69,64 +340,25 @@ Page({
         return
       }
     } catch (e) {}
-    wx.request({
-      url: 'https://restapi.amap.com/v3/geocode/geo',
-      data: { address: DEFAULT_START_NAME, key: amapKey },
-      success: (r) => {
-        try {
-          const gs = r.data && r.data.geocodes
-          const loc = gs && gs[0] && gs[0].location
-          const start = (() => {
-            if (loc) {
-              const [lngStr, latStr] = String(loc).split(',')
-              const lat = Number(latStr), lng = Number(lngStr)
-              if (!isNaN(lat) && !isNaN(lng)) return { latitude: lat, longitude: lng, name: DEFAULT_START_NAME }
-            }
-            return DEFAULT_START
-          })()
-          this.setData({ start })
-          this.setData({
-            mapCenter: start,
-            markers: [
-              { id: 1, latitude: start.latitude, longitude: start.longitude, width: 24, height: 24, callout: { content: start.name || '起点', color: '#fff', bgColor: '#07c160', padding: 4, display: 'ALWAYS' } },
-              { id: 2, latitude: end.latitude, longitude: end.longitude, width: 24, height: 24, callout: { content: this.data.dest.name || '目的地', color: '#fff', bgColor: '#E54D42', padding: 4, display: 'ALWAYS' } }
-            ]
-          })
-          this.drawRoute(start, end)
-          this.updateViewport([start, end])
-        } catch (e) {
-          const start = DEFAULT_START
-          this.setData({ start })
-          this.setData({
-            mapCenter: start,
-            markers: [
-              { id: 1, latitude: start.latitude, longitude: start.longitude, width: 24, height: 24, callout: { content: start.name || '起点', color: '#fff', bgColor: '#07c160', padding: 4, display: 'ALWAYS' } },
-              { id: 2, latitude: end.latitude, longitude: end.longitude, width: 24, height: 24, callout: { content: this.data.dest.name || '目的地', color: '#fff', bgColor: '#E54D42', padding: 4, display: 'ALWAYS' } }
-            ]
-          })
-          this.drawRoute(start, end)
-          this.updateViewport([start, end])
-        }
-      },
-      fail: () => {
-        const start = DEFAULT_START
-        this.setData({ start })
-        this.setData({
-          mapCenter: start,
-          markers: [
-            { id: 1, latitude: start.latitude, longitude: start.longitude, width: 24, height: 24, callout: { content: start.name || '起点', color: '#fff', bgColor: '#07c160', padding: 4, display: 'ALWAYS' } },
-            { id: 2, latitude: end.latitude, longitude: end.longitude, width: 24, height: 24, callout: { content: this.data.dest.name || '目的地', color: '#fff', bgColor: '#E54D42', padding: 4, display: 'ALWAYS' } }
-          ]
-        })
-        this.drawRoute(start, end)
-        this.updateViewport([start, end])
-      }
+    // 使用默认起点
+    const start = DEFAULT_START
+    this.setData({ start })
+    this.setData({
+      mapCenter: start,
+      markers: [
+        { id: 1, latitude: start.latitude, longitude: start.longitude, width: 24, height: 24, callout: { content: start.name || '起点', color: '#fff', bgColor: '#07c160', padding: 4, display: 'ALWAYS' } },
+        { id: 2, latitude: end.latitude, longitude: end.longitude, width: 24, height: 24, callout: { content: this.data.dest.name || '目的地', color: '#fff', bgColor: '#E54D42', padding: 4, display: 'ALWAYS' } }
+      ]
     })
+    this.drawRoute(start, end)
+    this.updateViewport([start, end])
   },
+
   refreshLocation() {
     wx.showToast({ title: '正在定位…', icon: 'none', duration: 800 })
     this.preparePreview()
   },
+
   chooseStart() {
     const { isDevtools } = this.data
     if (isDevtools) {
@@ -159,6 +391,7 @@ Page({
       }
     })
   },
+
   onMapTap(e) {
     if (!this.data.selectingStart) return
     const { latitude, longitude } = e.detail || {}
@@ -176,44 +409,19 @@ Page({
     this.updateViewport([start, end])
     wx.showToast({ title: '起点已设置', icon: 'none' })
   },
+
   drawRoute(from, to) {
-    return this.drawRouteByAMap(from, to, AMAP_KEY)
-  },
-  // 高德路线规划：
-  // - 接口：GET https://restapi.amap.com/v3/direction/driving
-  // - 参数：origin="lng,lat" destination="lng,lat" key="你的Key"
-  // - 返回：paths[0].steps[].polyline 为 "lng,lat;lng,lat;..." 字符串，按分号与逗号拆分即可
-  drawRouteByAMap(from, to, key) {
     const fmt = (n) => Math.round(Number(n) * 1e6) / 1e6
     const origin = `${fmt(from.longitude)},${fmt(from.latitude)}`
     const destination = `${fmt(to.longitude)},${fmt(to.latitude)}`
     wx.request({
       url: 'https://restapi.amap.com/v3/direction/driving',
-      data: {
-        origin,
-        destination,
-        key,
-        extensions: 'all',
-        strategy: 0
-      },
+      data: { origin, destination, key: AMAP_KEY, extensions: 'all', strategy: 0 },
       success: (res) => {
-        console.log('Amap Route Response:', res)
-        // 高德API返回status: "1" 表示成功，"0" 表示失败
-         if (res.statusCode !== 200 || (res.data && res.data.status !== '1')) {
-             console.error('Amap API Failed:', res.data)
-             const infoCode = res.data && res.data.infocode
-             let msg = (res.data && res.data.info) || '请求异常'
-             if (infoCode === '10009') {
-               msg = 'Key类型错误，请使用[Web服务]类型的Key'
-             } else if (infoCode === '10001') {
-               msg = 'Key无效或过期'
-             } else if (infoCode === '10003') {
-               msg = '访问已超出日配额'
-             }
-             wx.showToast({ title: msg, icon: 'none', duration: 3000 })
-             this.drawStraightLine(from, to)
-             return
-         }
+        if (res.statusCode !== 200 || (res.data && res.data.status !== '1')) {
+          this.drawStraightLine(from, to)
+          return
+        }
         try {
           const route = res.data && res.data.route
           const paths = route && route.paths
@@ -231,28 +439,25 @@ Page({
           this.setData({ polyline: [{ points: finalPoints, color: '#07c160', width: 6, arrowLine: true }] })
           this.updateViewport(finalPoints)
         } catch (e) {
-          console.error('Parse Route Error:', e)
-          wx.showToast({ title: '解析路线失败', icon: 'none' })
           this.drawStraightLine(from, to)
         }
       },
-      fail: (err) => { 
-          console.error('Request Failed:', err)
-          wx.showToast({ title: '网络请求失败', icon: 'none' }); 
-          this.drawStraightLine(from, to) 
-      }
+      fail: () => this.drawStraightLine(from, to)
     })
   },
+
   drawStraightLine(from, to) {
     this.setData({ polyline: [{ points: [from, to], color: '#07c160', width: 4 }] })
     this.updateViewport([from, to])
   },
+
   updateViewport(points) {
     try {
       const ctx = wx.createMapContext('previewMap', this)
       ctx.includePoints({ points, padding: [40, 40, 40, 40] })
     } catch (e) {}
   },
+
   simplifyPoints(points, maxPoints) {
     if (!Array.isArray(points) || points.length <= maxPoints) return points
     const step = Math.ceil(points.length / maxPoints)
@@ -261,34 +466,17 @@ Page({
     if (res[res.length - 1] !== points[points.length - 1]) res.push(points[points.length - 1])
     return res
   },
+
   startRoutePlan() {
     const { dest } = this.data
-    if (!dest || !dest.latitude || !dest.longitude) { wx.showToast({ title: '缺少目的地坐标', icon: 'none' }); return }
-    try {
-      const gl = wx.getStorageSync('GLOBAL_LOCATION') || {}
-      const lat = Number(gl && gl.latitude)
-      const lng = Number(gl && gl.longitude)
-      const ok = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
-      if (ok) {
-        const start = { latitude: lat, longitude: lng, name: '当前位置' }
-        const end = { latitude: dest.latitude, longitude: dest.longitude }
-        this.setData({ start })
-        this.setData({
-          mapCenter: start,
-          markers: [
-            { id: 1, latitude: start.latitude, longitude: start.longitude, width: 24, height: 24, callout: { content: start.name || '起点', color: '#fff', bgColor: '#07c160', padding: 4, display: 'ALWAYS' } },
-            { id: 2, latitude: end.latitude, longitude: end.longitude, width: 24, height: 24, callout: { content: this.data.dest.name || '目的地', color: '#fff', bgColor: '#E54D42', padding: 4, display: 'ALWAYS' } }
-          ]
-        })
-        this.drawRoute(start, end)
-        this.updateViewport([start, end])
-        wx.showToast({ title: '已按当前位置重新规划路线', icon: 'success' })
-        return
-      }
-    } catch (e) {}
+    if (!dest || !dest.latitude || !dest.longitude) {
+      wx.showToast({ title: '缺少目的地坐标', icon: 'none' })
+      return
+    }
     this.preparePreview()
-    wx.showToast({ title: '已使用默认起点重新规划', icon: 'none' })
+    wx.showToast({ title: '已重新规划路线', icon: 'success' })
   },
+
   openLocation() {
     const { dest, isDevtools } = this.data
     if (!dest || !dest.latitude || !dest.longitude) {
@@ -307,38 +495,6 @@ Page({
           wx.showToast({ title: '打开失败', icon: 'none' })
         }
       }
-    })
-  },
-  completeTask() {
-    const assignmentId = this.data.assignmentId
-    const eventId = this.data.eventId
-    if (!assignmentId) { wx.showToast({ title: '缺少分配ID', icon: 'none' }); return }
-    const BASE_URL = wx.getStorageSync('BASE_URL') || ''
-    const token = wx.getStorageSync('satoken') || wx.getStorageSync('token') || ''
-    if (!BASE_URL) { wx.showToast({ title: '后端未配置', icon: 'none' }); return }
-    wx.showLoading({ title: '提交中...', mask: true })
-    wx.request({
-      url: `${BASE_URL}/api/task-assignments/complete/${encodeURIComponent(assignmentId)}`,
-      method: 'POST',
-      header: token ? { satoken: token, Authorization: `Bearer ${token}` } : {},
-      success: (res) => {
-        const ok = res && Number(res.statusCode) >= 200 && Number(res.statusCode) < 300
-        const body = (res && res.data) || {}
-        if (!ok || (body && body.success === false)) { wx.hideLoading(); wx.showToast({ title: String(body.message || '更新失败'), icon: 'none' }); return }
-        const s = '已完成'
-        this.setData({ task: Object.assign({}, this.data.task, { status: s }) })
-        if (eventId) {
-          wx.request({
-            url: `${BASE_URL}/api/events/status/${encodeURIComponent(eventId)}?status=${encodeURIComponent('已完成')}`,
-            method: 'POST',
-            header: Object.assign({ 'content-type': 'application/x-www-form-urlencoded' }, token ? { satoken: token, Authorization: `Bearer ${token}` } : {}),
-            dataType: 'json',
-            success: () => { wx.hideLoading(); wx.showToast({ title: '已完成', icon: 'success' }) },
-            fail: () => { wx.hideLoading(); wx.showToast({ title: '已完成', icon: 'success' }) }
-          })
-        } else { wx.hideLoading(); wx.showToast({ title: '已完成', icon: 'success' }) }
-      },
-      fail: () => { wx.hideLoading(); wx.showToast({ title: '更新失败', icon: 'none' }) }
     })
   }
 })

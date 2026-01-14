@@ -6,7 +6,7 @@ import com.niit.qgj.common.Result;
 import com.niit.qgj.entity.User;
 import com.niit.qgj.service.UserService;
 import com.niit.qgj.storage.LocalStorageService;
-import com.niit.qgj.sms.SmsCodeService;
+import com.niit.qgj.email.EmailService;
 import com.niit.qgj.dao.UserDao;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -14,7 +14,6 @@ import javax.validation.Valid;
 import javax.validation.constraints.Min;
 import javax.validation.constraints.NotNull;
 import javax.validation.constraints.Positive;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.util.StringUtils;
@@ -39,14 +38,17 @@ public class UserController {
     private final UserService service;
     private final LocalStorageService storage;
     private final MessageSource messageSource;
-    private final SmsCodeService smsCodeService;
+    private final EmailService emailService;
     private final UserDao userDao;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
-    @Value("${features.login.sms-enabled:false}")
-    private boolean smsEnabled;
-
-    public UserController(UserService service, LocalStorageService storage, MessageSource messageSource, SmsCodeService smsCodeService, UserDao userDao) { this.service = service; this.storage = storage; this.messageSource = messageSource; this.smsCodeService = smsCodeService; this.userDao = userDao; }
+    public UserController(UserService service, LocalStorageService storage, MessageSource messageSource, EmailService emailService, UserDao userDao) { 
+        this.service = service; 
+        this.storage = storage; 
+        this.messageSource = messageSource; 
+        this.emailService = emailService;
+        this.userDao = userDao; 
+    }
 
     @GetMapping("/getAll")
     @Operation(summary = "获取全部用户")
@@ -91,19 +93,15 @@ public class UserController {
     }
 
     @SaCheckLogin
-    @PostMapping("/phone/rebind")
-    @Operation(summary = "更换手机号（旧/新双验证码）")
-    public Result<Void> rebindPhone(@RequestBody Map<String, String> req) {
+    @PostMapping("/email/rebind")
+    @Operation(summary = "换绑邮箱（旧/新双验证码）")
+    public Result<Void> rebindEmail(@RequestBody Map<String, String> req) {
         Locale locale = LocaleContextHolder.getLocale();
-        if (!smsEnabled) {
-            return Result.fail(503, messageSource.getMessage("auth.provider_disabled", null, "auth.provider_disabled", locale));
-        }
-        String ccOld = req == null ? null : req.getOrDefault("countryCodeOld", "86");
-        String ccNew = req == null ? null : req.getOrDefault("countryCodeNew", "86");
+        String oldEmail = req == null ? null : req.get("oldEmail");
         String oldCode = req == null ? null : req.get("oldCode");
+        String newEmail = req == null ? null : req.get("newEmail");
         String newCode = req == null ? null : req.get("newCode");
-        String newPhone = req == null ? null : req.get("newPhone");
-        if (!StringUtils.hasText(oldCode) || !StringUtils.hasText(newCode) || !StringUtils.hasText(newPhone)) {
+        if (!StringUtils.hasText(oldCode) || !StringUtils.hasText(newCode) || !StringUtils.hasText(newEmail)) {
             return Result.fail(400, messageSource.getMessage("缺少必要参数", null, "缺少必要参数", locale));
         }
         Long uid = StpUtil.getLoginIdAsLong();
@@ -112,34 +110,35 @@ public class UserController {
             return Result.fail(404, messageSource.getMessage("用户不存在", null, "用户不存在", locale));
         }
         User u = ou.get();
-        String currentPhone = u.getPhone();
-        String localOld = currentPhone == null ? "" : currentPhone.startsWith(ccOld) ? currentPhone.substring(ccOld.length()) : currentPhone;
-        boolean okOld = smsCodeService.verifyCode(ccOld, localOld, oldCode);
-        boolean okNew = smsCodeService.verifyCode(ccNew, newPhone, newCode);
-        if (!okOld || !okNew) {
-            return Result.fail(400, messageSource.getMessage("验证码错误或已过期", null, "验证码错误或已过期", locale));
+        String currentEmail = u.getEmail();
+        // 验证旧邮箱验证码（如果有旧邮箱）
+        if (StringUtils.hasText(currentEmail)) {
+            if (!emailService.verifyCode(currentEmail, oldCode)) {
+                return Result.fail(400, messageSource.getMessage("旧邮箱验证码错误或已过期", null, "旧邮箱验证码错误或已过期", locale));
+            }
         }
-        String newPhoneFull = ccNew + newPhone;
-        if (StringUtils.hasText(newPhoneFull) && userDao.findByPhone(newPhoneFull).isPresent()) {
-            return Result.fail(409, messageSource.getMessage("该手机号已被绑定", null, "该手机号已被绑定", locale));
+        // 验证新邮箱验证码
+        if (!emailService.verifyCode(newEmail, newCode)) {
+            return Result.fail(400, messageSource.getMessage("新邮箱验证码错误或已过期", null, "新邮箱验证码错误或已过期", locale));
         }
-        u.setPhone(newPhoneFull);
+        // 检查新邮箱是否已被其他用户绑定
+        Optional<User> conflict = userDao.findByEmail(newEmail);
+        if (conflict.isPresent() && !conflict.get().getId().equals(u.getId())) {
+            return Result.fail(409, messageSource.getMessage("该邮箱已被其他账号绑定", null, "该邮箱已被其他账号绑定", locale));
+        }
+        u.setEmail(newEmail);
         userDao.update(u);
         return Result.ok();
     }
 
     @SaCheckLogin
-    @PostMapping("/phone/bind")
-    @Operation(summary = "绑定手机号（验证码）")
-    public Result<Void> bindPhone(@RequestBody Map<String, String> req) {
+    @PostMapping("/email/bind")
+    @Operation(summary = "绑定邮箱（验证码）")
+    public Result<Void> bindEmail(@RequestBody Map<String, String> req) {
         Locale locale = LocaleContextHolder.getLocale();
-        if (!smsEnabled) {
-            return Result.fail(503, messageSource.getMessage("auth.provider_disabled", null, "auth.provider_disabled", locale));
-        }
-        String cc = req == null ? null : req.getOrDefault("countryCode", "86");
-        String phone = req == null ? null : req.get("phone");
+        String email = req == null ? null : req.get("email");
         String code = req == null ? null : req.get("code");
-        if (!StringUtils.hasText(cc) || !StringUtils.hasText(phone) || !StringUtils.hasText(code)) {
+        if (!StringUtils.hasText(email) || !StringUtils.hasText(code)) {
             return Result.fail(400, messageSource.getMessage("缺少必要参数", null, "缺少必要参数", locale));
         }
         Long uid = StpUtil.getLoginIdAsLong();
@@ -148,19 +147,17 @@ public class UserController {
             return Result.fail(404, messageSource.getMessage("用户不存在", null, "用户不存在", locale));
         }
         User u = ou.get();
-        if (StringUtils.hasText(u.getPhone())) {
-            return Result.fail(409, messageSource.getMessage("当前账户已绑定手机号", null, "当前账户已绑定手机号", locale));
+        if (StringUtils.hasText(u.getEmail())) {
+            return Result.fail(409, messageSource.getMessage("当前账户已绑定邮箱，请使用换绑功能", null, "当前账户已绑定邮箱，请使用换绑功能", locale));
         }
-        boolean ok = smsCodeService.verifyCode(cc, phone, code);
-        if (!ok) {
+        if (!emailService.verifyCode(email, code)) {
             return Result.fail(400, messageSource.getMessage("验证码错误或已过期", null, "验证码错误或已过期", locale));
         }
-        String full = cc + phone;
-        Optional<User> conflict = userDao.findByPhone(full);
+        Optional<User> conflict = userDao.findByEmail(email);
         if (conflict.isPresent() && !conflict.get().getId().equals(u.getId())) {
-            return Result.fail(409, messageSource.getMessage("该手机号已被绑定", null, "该手机号已被绑定", locale));
+            return Result.fail(409, messageSource.getMessage("该邮箱已被其他账号绑定", null, "该邮箱已被其他账号绑定", locale));
         }
-        u.setPhone(full);
+        u.setEmail(email);
         userDao.update(u);
         return Result.ok();
     }
@@ -187,38 +184,6 @@ public class UserController {
         if (!passwordEncoder.matches(oldPassword, u.getPasswordHash())) {
             return Result.fail(401, messageSource.getMessage("旧密码错误", null, "旧密码错误", locale));
         }
-        u.setPasswordHash(passwordEncoder.encode(newPassword));
-        userDao.update(u);
-        return Result.ok();
-    }
-
-    @PostMapping("/password/reset-by-sms")
-    @Operation(summary = "短信验证码重置密码（无需登录）")
-    public Result<Void> resetPasswordBySms(@RequestBody Map<String, String> req) {
-        Locale locale = LocaleContextHolder.getLocale();
-        if (!smsEnabled) {
-            return Result.fail(503, messageSource.getMessage("auth.provider_disabled", null, "auth.provider_disabled", locale));
-        }
-        String cc = req == null ? null : req.getOrDefault("countryCode", "86");
-        String phone = req == null ? null : req.get("phone");
-        String code = req == null ? null : req.get("code");
-        String newPassword = req == null ? null : req.get("newPassword");
-        if (!StringUtils.hasText(cc) || !StringUtils.hasText(phone) || !StringUtils.hasText(code) || !StringUtils.hasText(newPassword)) {
-            return Result.fail(400, messageSource.getMessage("缺少必要参数", null, "缺少必要参数", locale));
-        }
-        if (newPassword.length() < 6) {
-            return Result.fail(400, messageSource.getMessage("新密码长度至少6位", null, "新密码长度至少6位", locale));
-        }
-        boolean ok = smsCodeService.verifyCode(cc, phone, code);
-        if (!ok) {
-            return Result.fail(400, messageSource.getMessage("验证码错误或已过期", null, "验证码错误或已过期", locale));
-        }
-        String fullPhone = cc + phone;
-        Optional<User> ou = userDao.findByPhone(fullPhone);
-        if (!ou.isPresent()) {
-            return Result.fail(404, messageSource.getMessage("用户不存在", null, "用户不存在", locale));
-        }
-        User u = ou.get();
         u.setPasswordHash(passwordEncoder.encode(newPassword));
         userDao.update(u);
         return Result.ok();

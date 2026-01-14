@@ -1,27 +1,27 @@
-<navigation-bar title="换绑手机号" back="{{true}}" color="black" background="#FFF"></navigation-bar>
+<navigation-bar title="换绑邮箱" back="{{true}}" color="black" background="#FFF"></navigation-bar>
 <view class="container">
   <view class="card">
     <view class="form-row">
-      <text class="label">当前手机号</text>
-      <input placeholder="尚未绑定" value="{{phone.old}}" disabled/>
+      <text class="label">当前邮箱</text>
+      <input placeholder="尚未绑定" value="{{oldEmail}}" disabled/>
     </view>
     <view class="form-row">
-      <text class="label">旧号验证码</text>
-      <input placeholder="请输入验证码" value="{{phone.codeOld}}" bindinput="onInputCodeOld"/>
-      <button size="mini" bindtap="sendCodeOld" disabled="{{phone.sendingOld || phone.countdownOld>0 || !phone.old}}">{{phone.countdownOld>0 ? (phone.countdownOld+'s') : '获取验证码'}}</button>
+      <text class="label">旧邮箱验证码</text>
+      <input placeholder="请输入验证码" value="{{codeOld}}" bindinput="onInputCodeOld"/>
+      <button size="mini" bindtap="sendCodeOld" disabled="{{sendingOld || countdownOld>0 || !oldEmail}}">{{countdownOld>0 ? (countdownOld+'s') : '获取验证码'}}</button>
     </view>
     <view class="form-row">
-      <text class="label">新手机号</text>
-      <input placeholder="请输入新手机号" type="number" maxlength="11" value="{{phone.new}}" bindinput="onInputPhoneNew"/>
+      <text class="label">新邮箱</text>
+      <input placeholder="请输入新邮箱" value="{{newEmail}}" bindinput="onInputEmailNew"/>
     </view>
     <view class="form-row">
-      <text class="label">新号验证码</text>
-      <input placeholder="请输入验证码" value="{{phone.codeNew}}" bindinput="onInputCodeNew"/>
-      <button size="mini" bindtap="sendCodeNew" disabled="{{phone.sendingNew || phone.countdownNew>0 || !phone.newValid}}">{{phone.countdownNew>0 ? (phone.countdownNew+'s') : '获取验证码'}}</button>
+      <text class="label">新邮箱验证码</text>
+      <input placeholder="请输入验证码" value="{{codeNew}}" bindinput="onInputCodeNew"/>
+      <button size="mini" bindtap="sendCodeNew" disabled="{{sendingNew || countdownNew>0 || !newEmailValid}}">{{countdownNew>0 ? (countdownNew+'s') : '获取验证码'}}</button>
     </view>
-    <view class="form-tip" wx:if="{{phone.error}}">{{phone.error}}</view>
+    <view class="form-tip" wx:if="{{error}}">{{error}}</view>
     <view class="form-actions">
-      <button type="primary" bindtap="confirmRebindPhone" loading="{{phone.submitting}}">确认换绑</button>
+      <button type="primary" bindtap="confirmRebind" loading="{{submitting}}">确认换绑</button>
     </view>
   </view>
 </view>

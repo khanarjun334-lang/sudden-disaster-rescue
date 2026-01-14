@@ -9,11 +9,11 @@ const DisasterEvents = () => import('@/views/admin/DisasterEvents.vue')
 const DisasterReports = () => import('@/views/admin/DisasterReports.vue')
 const Teams = () => import('@/views/admin/Teams.vue')
 const Tasks = () => import('@/views/admin/Tasks.vue')
-const Commands = () => import('@/views/admin/Commands.vue')
+// 已删除: const Commands = () => import('@/views/admin/Commands.vue')
 const NotificationTemplates = () => import('@/views/admin/NotificationTemplates.vue')
 const PushStrategies = () => import('@/views/admin/PushStrategies.vue')
 const MessageRecords = () => import('@/views/admin/MessageRecords.vue')
-const OAuthAccounts = () => import('@/views/admin/OAuthAccounts.vue')
+// 已删除: const OAuthAccounts = () => import('@/views/admin/OAuthAccounts.vue')
 const EventDetail = () => import('@/views/admin/EventDetailMap.vue')
 const TaskAssignments = () => import('@/views/admin/TaskAssignments.vue')
 const VolunteerApplications = () => import('@/views/admin/VolunteerApplications.vue')
@@ -36,11 +36,11 @@ const routes: RouteRecordRaw[] = [
       { path: 'reports', name: 'DisasterReports', component: DisasterReports },
       { path: 'teams', name: 'Teams', component: Teams },
       { path: 'tasks', name: 'Tasks', component: Tasks },
-      { path: 'commands', name: 'Commands', component: Commands },
+      // 已删除: { path: 'commands', name: 'Commands', component: Commands },
       { path: 'templates', name: 'NotificationTemplates', component: NotificationTemplates },
       { path: 'strategies', name: 'PushStrategies', component: PushStrategies },
       { path: 'messages', name: 'MessageRecords', component: MessageRecords },
-      { path: 'oauth-accounts', name: 'OAuthAccounts', component: OAuthAccounts },
+      // 已删除: { path: 'oauth-accounts', name: 'OAuthAccounts', component: OAuthAccounts },
       { path: 'event-detail/:id', name: 'EventDetail', component: EventDetail },
       { path: 'task-assignments', name: 'TaskAssignments', component: TaskAssignments },
       { path: 'volunteer-applications', name: 'VolunteerApplications', component: VolunteerApplications }

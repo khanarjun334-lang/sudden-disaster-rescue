@@ -12,6 +12,7 @@ import com.niit.qgj.entity.enums.UserStatus;
 import com.niit.qgj.entity.enums.Channel;
 import com.niit.qgj.entity.enums.AudienceType;
 import com.niit.qgj.entity.enums.UserType;
+import com.niit.qgj.email.EmailService;
 import com.niit.qgj.websocket.NotificationWebSocketHandler;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Service;
@@ -28,23 +29,23 @@ public class NotificationConsumer {
     private final ObjectMapper mapper;
     private final UserDao userDao;
     private final PushStrategyDao pushStrategyDao;
-    private final com.niit.qgj.sms.SmsProvider smsProvider;
     private final com.niit.qgj.dao.MessageTemplateDao templateDao;
+    private final EmailService emailService;
 
     public NotificationConsumer(MessageRecordDao recordDao,
                                 NotificationWebSocketHandler wsHandler,
                                 ObjectMapper mapper,
                                 UserDao userDao,
                                 PushStrategyDao pushStrategyDao,
-                                com.niit.qgj.sms.SmsProvider smsProvider,
-                                com.niit.qgj.dao.MessageTemplateDao templateDao) {
+                                com.niit.qgj.dao.MessageTemplateDao templateDao,
+                                EmailService emailService) {
         this.recordDao = recordDao;
         this.wsHandler = wsHandler;
         this.mapper = mapper;
         this.userDao = userDao;
         this.pushStrategyDao = pushStrategyDao;
-        this.smsProvider = smsProvider;
         this.templateDao = templateDao;
+        this.emailService = emailService;
     }
 
     @RabbitListener(queues = com.niit.qgj.config.RabbitMQConfig.QUEUE)
@@ -59,8 +60,8 @@ public class NotificationConsumer {
                 recordDao.insert(mr);
                 String payload = mapper.writeValueAsString(mr);
                 wsHandler.sendToUser(evt.receiverUserId, payload);
-                if (evt.channel == Channel.短信) {
-                    userDao.findById(evt.receiverUserId).ifPresent(uu -> sendSmsForRecord(evt, uu, mr));
+                if (evt.channel == Channel.电子邮件) {
+                    userDao.findById(evt.receiverUserId).ifPresent(uu -> sendEmailForRecord(evt, uu, mr));
                 }
                 return;
             }
@@ -119,25 +120,25 @@ public class NotificationConsumer {
                     if (r != null) {
                         String payload = mapper.writeValueAsString(r);
                         wsHandler.sendToUser(uid, payload);
-                        if (evt.channel == Channel.短信) {
+                        if (evt.channel == Channel.电子邮件) {
                             for (User tu : targets) {
-                                if (tu.getId().equals(uid)) { sendSmsForRecord(evt, tu, r); break; }
+                                if (tu.getId().equals(uid)) { sendEmailForRecord(evt, tu, r); break; }
                             }
                         }
                     }
                 }
             } else {
                 MessageRecord mr = baseRecord(evt);
-                if (evt.channel == Channel.短信) {
+                if (evt.channel == Channel.电子邮件) {
                     mr.setStatus(MessageStatus.发送失败);
                 }
                 mr.setTraceId(java.util.UUID.randomUUID().toString());
                 recordDao.insert(mr);
                 String payload = mapper.writeValueAsString(mr);
                 wsHandler.broadcast(payload);
-                if (evt.channel == Channel.短信) {
+                if (evt.channel == Channel.电子邮件) {
                     org.slf4j.LoggerFactory.getLogger(NotificationConsumer.class)
-                            .warn("SMS跳过发送：无符合条件的目标用户（可能无管理员或无手机号）");
+                            .warn("Email跳过发送：无符合条件的目标用户（可能无管理员或无邮箱）");
                 }
             }
         } catch (Exception ignored) {}
@@ -154,8 +155,6 @@ public class NotificationConsumer {
     private boolean channelEligible(Channel ch, User u) {
         if (ch == null) return true;
         switch (ch) {
-            case 短信:
-                return u.getPhone() != null && !u.getPhone().isEmpty();
             case 电子邮件:
                 return u.getEmail() != null && !u.getEmail().isEmpty();
             default:
@@ -189,60 +188,34 @@ public class NotificationConsumer {
         return false;
     }
 
-    private void sendSmsForRecord(NotificationEvent evt, User u, MessageRecord r) {
-        if (smsProvider == null || u == null) return;
-        String phone = u.getPhone();
-        if (phone == null || phone.trim().isEmpty()) return;
-        String[] sp = splitPhone(phone);
-        String cc = sp[0];
-        String local = sp[1];
-        String alias = resolveAlias(evt);
-        java.util.Map<String, String> params = java.util.Collections.emptyMap();
+    /**
+     * 发送邮箱通知
+     */
+    private void sendEmailForRecord(NotificationEvent evt, User u, MessageRecord r) {
+        if (emailService == null || u == null) return;
+        String email = u.getEmail();
+        if (email == null || email.trim().isEmpty()) return;
+        
+        String subject = evt.title != null ? evt.title : "系统通知";
+        String content = evt.content != null ? evt.content : "";
+        
         boolean ok = false;
         try {
-            org.slf4j.LoggerFactory.getLogger(NotificationConsumer.class).info("SMS try send alias={} to={}#{}, record={}", alias, cc, local, r.getId());
-            ok = smsProvider.sendTemplateByAliasWithResult(alias, cc, local, params);
-        } catch (Exception ignored) { ok = false; }
+            org.slf4j.LoggerFactory.getLogger(NotificationConsumer.class)
+                    .info("Email try send to={}, subject={}, record={}", email, subject, r.getId());
+            ok = emailService.sendNotification(email, subject, content);
+        } catch (Exception ignored) { 
+            ok = false; 
+        }
+        
         if (ok) {
             r.setStatus(MessageStatus.已发送);
             r.setSentAt(LocalDateTime.now());
         } else {
             r.setStatus(MessageStatus.发送失败);
-            org.slf4j.LoggerFactory.getLogger(NotificationConsumer.class).warn("SMS send failed alias={} to={}#{} record={}", alias, cc, local, r.getId());
+            org.slf4j.LoggerFactory.getLogger(NotificationConsumer.class)
+                    .warn("Email send failed to={} record={}", email, r.getId());
         }
         recordDao.update(r);
-    }
-
-    private String resolveAlias(NotificationEvent evt) {
-        if (evt.templateId != null && templateDao != null) {
-            try { return templateDao.findById(evt.templateId).map(com.niit.qgj.entity.MessageTemplate::getCode).orElse("notify"); } catch (Exception ignored) {}
-        }
-        return "notify";
-    }
-
-    private String buildContent(String title, String content) {
-        String t = title == null ? "" : title.trim();
-        String c = content == null ? "" : content.trim();
-        String s = t.isEmpty() ? c : (t + "：" + c);
-        int max = 120;
-        if (s.length() <= max) return s;
-        return s.substring(0, max);
-    }
-
-    private String buildSummary(String content) {
-        String c = content == null ? "" : content.trim();
-        int max = 120;
-        if (c.length() <= max) return c;
-        return c.substring(0, max);
-    }
-
-    private String[] splitPhone(String phone) {
-        String s = phone == null ? "" : phone.trim();
-        if (s.startsWith("+")) s = s.substring(1);
-        if (s.startsWith("0086")) return new String[]{"86", s.substring(4)};
-        if (s.startsWith("086")) return new String[]{"86", s.substring(3)};
-        if (s.startsWith("86") && s.length() > 2) return new String[]{"86", s.substring(2)};
-        if (s.length() == 11 && s.startsWith("1")) return new String[]{"86", s};
-        return new String[]{"", s};
     }
 }

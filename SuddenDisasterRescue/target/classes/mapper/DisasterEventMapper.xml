@@ -52,7 +52,8 @@
           verified_by_user_id = #{verifiedByUser.id},
           verified_at = #{verifiedAt},
           verify_source = #{verifySource},
-          status = #{status}
+          status = #{status},
+          updated_at = NOW()
         WHERE id = #{id}
     </update>
 
@@ -68,6 +69,16 @@
 
     <select id="countAll" resultType="long">
         SELECT COUNT(1) FROM `disaster_event`
+    </select>
+
+    <select id="selectNearbyByTitleRecent" resultMap="DisasterEventMap">
+        SELECT <include refid="baseColumns"/> FROM `disaster_event`
+        WHERE title = #{title}
+          AND center_latitude BETWEEN #{latMin} AND #{latMax}
+          AND center_longitude BETWEEN #{lngMin} AND #{lngMax}
+          AND created_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)
+        ORDER BY id DESC
+        LIMIT 1
     </select>
 
 </mapper>

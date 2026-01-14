@@ -8,6 +8,10 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * @deprecated 指令管理模块已废弃，不再使用
+ */
+@Deprecated
 @Service
 public class CommandServiceImpl implements CommandService {
     private final CommandDao dao;

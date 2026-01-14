@@ -32,14 +32,14 @@
       { "pagePath": "pages/profile/profile", "text": "我的", "iconPath": "/components/images/我的.png", "selectedIconPath": "/components/images/我的.png" }
     ]
   },
+  "usingComponents": {
+    "navigation-bar": "/components/navigation-bar/navigation-bar"
+  },
   "style": "v2",
   "permission": {
     "scope.userLocation": {
       "desc": "用于路线预览显示当前位置与目的地之间的路径"
     }
   },
-  
-  
-  "sitemapLocation": "sitemap.json",
-  "lazyCodeLoading": "requiredComponents"
+  "sitemapLocation": "sitemap.json"
 }

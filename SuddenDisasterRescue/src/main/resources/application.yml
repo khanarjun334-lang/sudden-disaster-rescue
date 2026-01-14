@@ -1,11 +1,14 @@
 spring:
   application:
     name: sudden-disaster-rescue
+
+  # 数据库配置
   datasource:
     url: jdbc:mysql://localhost:3306/SuddenDisasterRescue?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
     username: root
     password: root
     driver-class-name: com.mysql.cj.jdbc.Driver
+
   jpa:
     hibernate:
       ddl-auto: none
@@ -13,9 +16,13 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MySQLDialect
+
+  # 国际化
   messages:
     basename: messages
     encoding: UTF-8
+
+  # Redis配置
   redis:
     host: ${REDIS_HOST:localhost}
     port: ${REDIS_PORT:6379}
@@ -29,6 +36,38 @@ spring:
         min-idle: 0
         max-wait: -1ms
 
+  # 邮箱SMTP配置
+  mail:
+    host: ${MAIL_HOST:smtp.qq.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:2500997057@qq.com}
+    password: ${MAIL_PASSWORD:hunauyimkyseecde}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+  # RabbitMQ配置（通知系统）
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    virtual-host: ${RABBITMQ_VHOST:/}
+
+  # 文件上传配置
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 20MB
+
+# MyBatis配置
 mybatis:
   mapper-locations: classpath*:mapper/*.xml
   type-handlers-package: com.niit.qgj.typehandler
@@ -39,56 +78,7 @@ mybatis:
 server:
   port: 8080
 
-wechat:
-  mp:
-    app-id: ${WECHAT_MP_APPID:your-appid}
-    secret: ${WECHAT_MP_SECRET:your-secret}
-
-registration:
-  volunteer-code: ${VOLUNTEER_CODE:VOL-2025}
-  team-member-code: ${TEAM_CODE:TEAM-2025}
-  admin-create-key: ${ADMIN_CREATE_KEY:ADMIN-INIT-KEY}
-
-sms:
-  key-prefix: ${SMS_KEY_PREFIX:sms:code:}
-  ttl-seconds: ${SMS_TTL_SECONDS:300}
-  cooldown-seconds: ${SMS_COOLDOWN_SECONDS:60}
-  daily-limit: ${SMS_DAILY_LIMIT:10}
-
-features:
-  login:
-    sms-enabled: ${FEATURE_LOGIN_SMS_ENABLED:true}
-    wechat-enabled: ${FEATURE_LOGIN_WECHAT_ENABLED:false}
-  debug:
-    request-logging-enabled: ${FEATURE_DEBUG_REQUEST_LOGGING_ENABLED:true}
-
-  servlet:
-    multipart:
-      max-file-size: 10MB
-      max-request-size: 20MB
-
-storage:
-  upload-dir: uploads
-
-aliyun:
-  sms:
-    region-id: ${ALIYUN_SMS_REGION:cn-hangzhou}
-    access-key-id: YOUR_ALIYUN_ACCESS_KEY_ID
-    access-key-secret: YOUR_ALIYUN_ACCESS_KEY_SECRET
-    sign-name: ${ALIYUN_SMS_SIGN:北海锦诚科技}
-    template-code: ${ALIYUN_SMS_TEMPLATE:}
-    templates:
-      login: ${ALIYUN_SMS_TEMPLATE_LOGIN:SMS_498245490}
-      rebind: ${ALIYUN_SMS_TEMPLATE_REBIND:SMS_498265474}
-      notify: ${ALIYUN_SMS_TEMPLATE_NOTIFY:SMS_498200464}
-    code-param-name: ${ALIYUN_SMS_CODE_PARAM_NAME:code}
-    param-max-length:
-      default: 0
-      title: 12
-      summary: 35
-      content: 35
-    notify-has-variables: ${ALIYUN_SMS_NOTIFY_HAS_VARIABLES:false}
-
+# Sa-Token配置
 sa-token:
   token-name: Authorization
   is-read-cookie: false
@@ -96,22 +86,41 @@ sa-token:
   is-read-body: true
   token-prefix: Bearer
   token-style: jwt
-  timeout: ${TOKEN_TIMEOUT_SECONDS:86400} # 1天
-  active-timeout: ${TOKEN_ACTIVITY_TIMEOUT_SECONDS:1800} # 30分钟无操作过期
-  is-last-activity-refresh: true # 开启自动续期
+  timeout: ${TOKEN_TIMEOUT_SECONDS:86400}
+  active-timeout: ${TOKEN_ACTIVITY_TIMEOUT_SECONDS:1800}
+  is-last-activity-refresh: true
   jwt-secret-key: ${JWT_SECRET_KEY:ChangeMeToAStrongSecret}
 
+# 功能开关
+features:
+  login:
+    email-enabled: true
+  debug:
+    request-logging-enabled: true
+
+# 注册邀请码
+registration:
+  volunteer-code: ${VOLUNTEER_CODE:VOL-2025}
+  team-member-code: ${TEAM_CODE:TEAM-2025}
+  admin-create-key: ${ADMIN_CREATE_KEY:ADMIN-INIT-KEY}
+
+# 邮箱验证码配置
+email:
+  code:
+    key-prefix: "email:code:"
+    ttl-minutes: 5
+    cooldown-seconds: 60
+
+# 应用配置
+app:
+  name: SDR突发灾害救援系统
+
+# 文件存储（相对于后端项目运行目录）
+storage:
+  upload-dir: ./uploads
+
+# 日志配置
 logging:
   level:
     root: INFO
-    org.mybatis: TRACE
-    org.apache.ibatis: TRACE
-    com.niit.qgj.mapper: TRACE
-
-
-  rabbitmq:
-    host: ${RABBITMQ_HOST:localhost}
-    port: ${RABBITMQ_PORT:5672}
-    username: ${RABBITMQ_USERNAME:guest}
-    password: ${RABBITMQ_PASSWORD:guest}
-    virtual-host: ${RABBITMQ_VHOST:/}
+    com.niit.qgj.mapper: DEBUG

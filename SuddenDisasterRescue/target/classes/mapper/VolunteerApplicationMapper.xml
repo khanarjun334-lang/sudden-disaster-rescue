@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.niit.qgj.mapper.VolunteerApplicationMapper">
+
+  <resultMap id="VolunteerApplicationMap" type="com.niit.qgj.entity.VolunteerApplication">
+    <id property="id" column="id" />
+    <result property="status" column="status" />
+    <result property="remark" column="remark" />
+    <result property="mediaUrls" column="media_urls" />
+    <result property="reviewerComment" column="reviewer_comment" />
+    <result property="reviewedAt" column="reviewed_at" />
+    <result property="createdAt" column="created_at" />
+    <result property="updatedAt" column="updated_at" />
+    <association property="applicant" javaType="com.niit.qgj.entity.User" column="applicant_user_id" select="com.niit.qgj.mapper.UserMapper.selectById"/>
+    <association property="reviewedBy" javaType="com.niit.qgj.entity.User" column="reviewed_by_user_id" select="com.niit.qgj.mapper.UserMapper.selectById"/>
+  </resultMap>
+
+  <sql id="baseColumns">
+    id, applicant_user_id, status, remark, media_urls, reviewed_by_user_id, reviewer_comment, reviewed_at, created_at, updated_at
+  </sql>
+
+  <select id="selectById" parameterType="long" resultMap="VolunteerApplicationMap">
+    SELECT <include refid="baseColumns"/> FROM `volunteer_application` WHERE id = #{id}
+  </select>
+
+  <select id="selectLatestByUserId" parameterType="long" resultMap="VolunteerApplicationMap">
+    SELECT <include refid="baseColumns"/> FROM `volunteer_application`
+    WHERE applicant_user_id = #{userId}
+    ORDER BY id DESC
+    LIMIT 1
+  </select>
+
+  <select id="selectPage" resultMap="VolunteerApplicationMap">
+    SELECT <include refid="baseColumns"/> FROM `volunteer_application`
+    <where>
+      <if test="status != null and status != ''">
+        status = #{status}
+      </if>
+    </where>
+    ORDER BY id DESC
+    LIMIT #{size} OFFSET #{offset}
+  </select>
+
+  <select id="countByStatus" resultType="long">
+    SELECT COUNT(1) FROM `volunteer_application`
+    <where>
+      <if test="status != null and status != ''">
+        status = #{status}
+      </if>
+    </where>
+  </select>
+
+  <insert id="insert" parameterType="com.niit.qgj.entity.VolunteerApplication" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO `volunteer_application` (applicant_user_id, status, remark, media_urls, created_at, updated_at)
+    VALUES (#{applicant.id}, #{status}, #{remark}, #{mediaUrls}, #{createdAt}, #{updatedAt})
+  </insert>
+
+  <update id="update" parameterType="com.niit.qgj.entity.VolunteerApplication">
+    UPDATE `volunteer_application`
+    SET
+      applicant_user_id = #{applicant.id},
+      status = #{status},
+      remark = #{remark},
+      media_urls = #{mediaUrls},
+      reviewed_by_user_id = #{reviewedBy.id},
+      reviewer_comment = #{reviewerComment},
+      reviewed_at = #{reviewedAt},
+      updated_at = #{updatedAt}
+    WHERE id = #{id}
+  </update>
+</mapper>

@@ -95,6 +95,12 @@
             <version>1.7.0</version>
         </dependency>
 
+        <!-- Spring Mail for email service -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <!-- Aliyun SMS SDK -->
         <dependency>
             <groupId>com.aliyun</groupId>

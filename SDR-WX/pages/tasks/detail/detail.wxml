@@ -1,5 +1,19 @@
 <navigation-bar title="任务详情" back="{{true}}" color="black" background="#FFF"></navigation-bar>
 <scroll-view class="scrollarea" scroll-y>
+  <!-- 接受/拒绝指派弹窗 -->
+  <view class="modal-mask" wx:if="{{showAcceptModal}}" bindtap="closeAcceptModal">
+    <view class="modal-content" catchtap="preventClose">
+      <view class="modal-title">任务指派确认</view>
+      <view class="modal-body">
+        <text>您收到一个新的任务指派，是否接受？</text>
+      </view>
+      <view class="modal-footer">
+        <button class="btn-reject" bindtap="rejectAssignment">拒绝指派</button>
+        <button class="btn-accept" type="primary" bindtap="acceptAssignment">接受指派</button>
+      </view>
+    </view>
+  </view>
+
   <view class="card">
     <view class="title">目的地</view>
     <view class="row">
@@ -16,7 +30,7 @@
     <view class="title">任务信息</view>
     <view class="row">
       <text class="label">状态：</text>
-      <text class="value">{{task.status || ''}}</text>
+      <text class="value status-{{taskPhase}}">{{task.status || ''}}</text>
     </view>
     <view class="row">
       <text class="label">描述：</text>
@@ -28,7 +42,15 @@
     </view>
   </view>
 
-  <view class="card">
+  <!-- 已完成状态页面 -->
+  <view class="card completed-card" wx:if="{{taskPhase === 'completed'}}">
+    <view class="completed-icon">✓</view>
+    <view class="completed-text">任务已完成</view>
+    <view class="completed-time" wx:if="{{task.finishedAt}}">完成时间：{{task.finishedAt}}</view>
+  </view>
+
+  <!-- 地图预览（非完成状态显示） -->
+  <view class="card" wx:if="{{taskPhase !== 'completed'}}">
     <view class="title">路线预览</view>
     <view class="map-wrap">
       <map id="previewMap"
@@ -54,9 +76,21 @@
     <view wx:if="{{selectingStart}}" class="hint accent">选择模式：点击地图任意位置设为起点</view>
   </view>
 
+  <!-- 操作按钮区域 -->
   <view class="actions">
-    <button type="primary" bindtap="startRoutePlan">重新规划路线</button>
-    <button class="secondary" bindtap="openLocation">打开目的地</button>
-    <button class="accent" bindtap="completeTask" wx:if="{{task.status!=='已完成'}}">完成任务</button>
+    <!-- 已接受但未验证：显示真实险情/虚假上报 -->
+    <block wx:if="{{taskPhase === 'accepted'}}">
+      <button type="primary" class="btn-real" bindtap="confirmRealDisaster">真实险情</button>
+      <button class="btn-fake" bindtap="confirmFakeReport">虚假上报</button>
+    </block>
+
+    <!-- 执行中：显示完成任务 -->
+    <block wx:if="{{taskPhase === 'in_progress'}}">
+      <button type="primary" bindtap="startRoutePlan">重新规划路线</button>
+      <button class="secondary" bindtap="openLocation">打开目的地</button>
+      <button class="accent" bindtap="completeTask">完成任务</button>
+    </block>
+
+    <!-- 已完成：不显示操作按钮 -->
   </view>
 </scroll-view>

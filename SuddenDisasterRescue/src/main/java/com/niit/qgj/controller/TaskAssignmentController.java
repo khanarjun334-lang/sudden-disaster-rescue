@@ -47,12 +47,49 @@ public class TaskAssignmentController {
     @PostMapping("/complete/{id}")
     @Operation(summary = "标记任务分配为已完成（志愿者使用）")
     public Result<TaskAssignment> complete(@PathVariable @NotNull @Positive Long id) {
-        return service.get(id).map(ex -> {
-            ex.setStatus(AssignmentStatus.已完成);
-            ex.setFinishedAt(LocalDateTime.now());
-            return service.update(id, ex).map(Result::ok).orElse(Result.fail(500, "更新失败"));
-        }).orElse(Result.fail(404, "任务分配不存在"));
+        return service.completeAssignment(id)
+                .map(Result::ok)
+                .orElse(Result.fail(404, "任务分配不存在"));
     }
+
+    @PostMapping("/accept/{id}")
+    @Operation(summary = "接受任务指派")
+    public Result<TaskAssignment> accept(@PathVariable @NotNull @Positive Long id) {
+        return service.acceptAssignment(id)
+                .map(Result::ok)
+                .orElse(Result.fail(404, "任务分配不存在"));
+    }
+
+    @PostMapping("/reject/{id}")
+    @Operation(summary = "拒绝任务指派")
+    public Result<TaskAssignment> reject(@PathVariable @NotNull @Positive Long id) {
+        return service.rejectAssignment(id)
+                .map(Result::ok)
+                .orElse(Result.fail(404, "任务分配不存在"));
+    }
+
+    @PostMapping("/confirm-real/{id}")
+    @Operation(summary = "确认真实险情")
+    public Result<TaskAssignment> confirmReal(@PathVariable @NotNull @Positive Long id) {
+        return service.confirmRealDisaster(id)
+                .map(Result::ok)
+                .orElse(Result.fail(404, "任务分配不存在"));
+    }
+
+    @PostMapping("/confirm-fake/{id}")
+    @Operation(summary = "确认虚假上报")
+    public Result<TaskAssignment> confirmFake(@PathVariable @NotNull @Positive Long id) {
+        return service.confirmFakeReport(id)
+                .map(Result::ok)
+                .orElse(Result.fail(404, "任务分配不存在"));
+    }
+
+    @GetMapping("/available-volunteers/{taskId}")
+    @Operation(summary = "获取可分配的志愿者（排除已拒绝的）")
+    public Result<List<Long>> getAvailableVolunteers(@PathVariable @NotNull @Positive Long taskId) {
+        return Result.ok(service.getAvailableVolunteers(taskId));
+    }
+
     @DeleteMapping("/delete/{id}")
     @Operation(summary = "删除任务分配")
     public Result<Void> delete(@PathVariable @NotNull @Positive Long id) {

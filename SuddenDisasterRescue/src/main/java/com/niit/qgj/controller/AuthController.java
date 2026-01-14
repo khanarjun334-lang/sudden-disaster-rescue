@@ -4,22 +4,18 @@ import cn.dev33.satoken.annotation.SaCheckLogin;
 import cn.dev33.satoken.stp.SaTokenInfo;
 import cn.dev33.satoken.stp.StpUtil;
 import com.niit.qgj.common.Result;
-import com.niit.qgj.dao.OauthAccountDao;
 import com.niit.qgj.dao.UserDao;
-import com.niit.qgj.entity.OauthAccount;
 import com.niit.qgj.entity.User;
 import com.niit.qgj.entity.enums.UserStatus;
 import com.niit.qgj.entity.enums.UserType;
-import com.niit.qgj.wechat.WeChatMpService;
-import com.niit.qgj.dto.WxSession;
-import com.niit.qgj.sms.SmsCodeService;
-import com.niit.qgj.dto.WechatLoginRequest;
-import com.niit.qgj.dto.SmsSendRequest;
-import com.niit.qgj.dto.SmsLoginRequest;
 import com.niit.qgj.dto.PasswordRegisterRequest;
 import com.niit.qgj.dto.PasswordLoginRequest;
 import com.niit.qgj.dto.RoleBindRequest;
 import com.niit.qgj.dto.AdminCreateRequest;
+import com.niit.qgj.dto.EmailRegisterRequest;
+import com.niit.qgj.dto.EmailResetPasswordRequest;
+import com.niit.qgj.dto.EmailSendRequest;
+import com.niit.qgj.email.EmailService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
@@ -44,157 +40,145 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/auth")
 @Validated
-@Tag(name = "注册登录集合", description = "用户注册、登录、绑定角色等操作【多渠道】")
+@Tag(name = "注册登录", description = "用户注册、登录、绑定角色等操作")
 public class AuthController {
 
-    private final WeChatMpService weChatMpService;
     private final UserDao userDao;
-    private final OauthAccountDao oauthAccountDao;
     private final MessageSource messageSource;
-    private final SmsCodeService smsCodeService;
+    private final EmailService emailService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
-    @Value("${features.login.sms-enabled:false}")
-    private boolean smsEnabled;
-
-    @Value("${features.login.wechat-enabled:false}")
-    private boolean wechatEnabled;
-
-    public AuthController(WeChatMpService weChatMpService,
-                          UserDao userDao,
-                          OauthAccountDao oauthAccountDao,
+    public AuthController(UserDao userDao,
                           MessageSource messageSource,
-                          SmsCodeService smsCodeService) {
-        this.weChatMpService = weChatMpService;
+                          EmailService emailService) {
         this.userDao = userDao;
-        this.oauthAccountDao = oauthAccountDao;
         this.messageSource = messageSource;
-        this.smsCodeService = smsCodeService;
+        this.emailService = emailService;
     }
 
-    // ===================== 微信小程序登录 =====================
-    @PostMapping("/wechat/mp/login")
-    @Transactional
-    public ResponseEntity<Result<Map<String, Object>>> wechatMpLogin(@RequestBody @Valid WechatLoginRequest req) {
+    // ===================== 邮箱验证码发送/注册/重置密码 =====================
+
+    @PostMapping("/email/send")
+    @Operation(summary = "发送邮箱验证码")
+    public ResponseEntity<Result<Void>> sendEmailCode(@RequestBody @Valid EmailSendRequest req) {
         Locale locale = LocaleContextHolder.getLocale();
-        if (!wechatEnabled) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body(Result.fail(503, msg(locale, "auth.provider_disabled")));
-        }
-        if (!StringUtils.hasText(req.getJsCode())) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(Result.fail(400, msg(locale, "auth.js_code_missing")));
-        }
-        WxSession s;
-        try {
-            s = weChatMpService.jscode2session(req.getJsCode());
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
-                    .body(Result.fail(502, msg(locale, "auth.wechat_exchange_failed")));
-        }
-        String provider = "WECHAT_MP";
-        Optional<OauthAccount> exist = oauthAccountDao.findByProviderAndOpenId(provider, s.getOpenId());
-        User loginUser;
-        if (exist.isPresent()) {
-            OauthAccount oa = exist.get();
-            oa.setSessionKey(s.getSessionKey());
-            oauthAccountDao.update(oa);
-            loginUser = oa.getUser();
-        } else {
-            // 创建新用户并绑定 OAuth 账户
-            String username = "wx_" + s.getOpenId();
-            String randomPass = passwordEncoder.encode(UUID.randomUUID().toString());
-            User newUser = User.builder()
-                    .username(username)
-                    .nickname("微信用户")
-                    .phone(null)
-                    .email(null)
-                    .passwordHash(randomPass)
-                    .userType(UserType.用户)
-                    .status(UserStatus.正常可用)
-                    .build();
-            int n1 = userDao.insert(newUser);
-            OauthAccount oa = OauthAccount.builder()
-                    .user(newUser)
-                    .provider(provider)
-                    .openId(s.getOpenId())
-                    .unionId(s.getUnionId())
-                    .sessionKey(s.getSessionKey())
-                    .build();
-            int n2 = oauthAccountDao.insert(oa);
-            if (n1 <= 0 || n2 <= 0) {
-                return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                        .body(Result.fail(500, msg(locale, "创建用户失败")));
-            }
-            loginUser = newUser;
-        }
-
-        if (loginUser.getStatus() == UserStatus.已禁用) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(Result.fail(403, msg(locale, "auth.user_disabled")));
-        }
-
-        StpUtil.login(loginUser.getId());
-        SaTokenInfo tokenInfo = StpUtil.getTokenInfo();
-        Map<String, Object> payload1 = new LinkedHashMap<>();
-        payload1.put("tokenName", tokenInfo.getTokenName());
-        payload1.put("tokenValue", tokenInfo.getTokenValue());
-        payload1.put("userId", loginUser.getId());
-        payload1.put("role", loginUser.getUserType().name().toLowerCase());
-        return ResponseEntity.ok(Result.ok(payload1));
-    }
-
-    // ===================== 短信验证码发送/登录 =====================
-
-    @PostMapping("/sms/send")
-    public ResponseEntity<Result<Void>> sendSms(@RequestBody @Valid SmsSendRequest req) {
-        Locale locale = LocaleContextHolder.getLocale();
-        if (!smsEnabled) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body(Result.fail(503, msg(locale, "auth.provider_disabled")));
-        }
-        if (!StringUtils.hasText(req.getCountryCode()) || !StringUtils.hasText(req.getPhone())) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(Result.fail(400, msg(locale, "auth.phone_missing")));
-        }
-        if (!smsCodeService.canSend(req.getCountryCode(), req.getPhone())) {
+        if (!emailService.canSendCode(req.getEmail())) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                    .body(Result.fail(429, msg(locale, "auth.sms_too_frequent")));
+                    .body(Result.fail(429, msg(locale, "发送验证码过于频繁，请稍后再试")));
         }
-        String scene = req.getScene() == null ? "login" : req.getScene();
-        smsCodeService.sendCode(req.getCountryCode(), req.getPhone(), scene);
+        String scene = req.getScene() == null ? "register" : req.getScene();
+        boolean sent = emailService.sendVerificationCode(req.getEmail(), scene);
+        if (!sent) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Result.fail(500, msg(locale, "验证码发送失败")));
+        }
         return ResponseEntity.ok(Result.ok());
     }
 
-    @PostMapping("/sms/login")
+    @PostMapping("/email/register")
+    @Operation(summary = "邮箱验证码注册")
     @Transactional
-    public ResponseEntity<Result<Map<String, Object>>> smsLogin(@RequestBody @Valid SmsLoginRequest req) {
+    public ResponseEntity<Result<Map<String, Object>>> emailRegister(@RequestBody @Valid EmailRegisterRequest req) {
         Locale locale = LocaleContextHolder.getLocale();
-        if (!smsEnabled) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body(Result.fail(503, msg(locale, "auth.provider_disabled")));
-        }
-        boolean ok = smsCodeService.verifyCode(req.getCountryCode(), req.getPhone(), req.getCode());
-        if (!ok) {
+        // 验证邮箱验证码
+        if (!emailService.verifyCode(req.getEmail(), req.getEmailCode())) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(Result.fail(400, msg(locale, "auth.invalid_sms_code")));
+                    .body(Result.fail(400, msg(locale, "验证码错误或已过期")));
         }
-        // 找用户，不存在则创建普通用户
-        Optional<User> ou = userDao.findByPhone(req.getCountryCode() + req.getPhone());
+        String username = req.getUsername().trim();
+        String nickname = StringUtils.hasText(req.getNickname()) ? req.getNickname().trim() : username;
+        String email = req.getEmail().trim();
+        // 检查用户名和邮箱是否已存在
+        if (userDao.findByUsername(username).isPresent()) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Result.fail(409, msg(locale, "用户名已存在")));
+        }
+        if (userDao.findByEmail(email).isPresent()) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Result.fail(409, msg(locale, "该邮箱已绑定其他账号")));
+        }
+        // 创建用户
+        User u = User.builder()
+                .username(username)
+                .nickname(nickname)
+                .phone(null)
+                .email(email)
+                .passwordHash(passwordEncoder.encode(req.getPassword()))
+                .userType(UserType.用户)
+                .status(UserStatus.正常可用)
+                .build();
+        int n = userDao.insert(u);
+        if (n <= 0) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Result.fail(500, msg(locale, "注册失败")));
+        }
+        // 注册成功后自动登录
+        StpUtil.login(u.getId());
+        SaTokenInfo tokenInfo = StpUtil.getTokenInfo();
+        Map<String, Object> token = new LinkedHashMap<>();
+        token.put("tokenName", tokenInfo.getTokenName());
+        token.put("tokenValue", tokenInfo.getTokenValue());
+        token.put("userId", u.getId());
+        token.put("role", u.getUserType().name().toLowerCase());
+        return ResponseEntity.ok(Result.ok(token));
+    }
+
+    @PostMapping("/email/reset-password")
+    @Operation(summary = "邮箱验证码重置密码")
+    @Transactional
+    public ResponseEntity<Result<Void>> emailResetPassword(@RequestBody @Valid EmailResetPasswordRequest req) {
+        Locale locale = LocaleContextHolder.getLocale();
+        // 验证邮箱验证码
+        if (!emailService.verifyCode(req.getEmail(), req.getEmailCode())) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Result.fail(400, msg(locale, "验证码错误或已过期")));
+        }
+        // 查找用户
+        Optional<User> ou = userDao.findByEmail(req.getEmail());
+        if (!ou.isPresent()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Result.fail(404, msg(locale, "该邮箱未绑定任何账号")));
+        }
+        User u = ou.get();
+        // 更新密码
+        u.setPasswordHash(passwordEncoder.encode(req.getNewPassword()));
+        userDao.update(u);
+        return ResponseEntity.ok(Result.ok());
+    }
+
+    @PostMapping("/email/login")
+    @Operation(summary = "邮箱验证码登录")
+    @Transactional
+    public ResponseEntity<Result<Map<String, Object>>> emailLogin(@RequestBody Map<String, String> req) {
+        Locale locale = LocaleContextHolder.getLocale();
+        String email = req.get("email");
+        String code = req.get("code");
+        if (!StringUtils.hasText(email) || !StringUtils.hasText(code)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Result.fail(400, msg(locale, "邮箱和验证码不能为空")));
+        }
+        // 验证邮箱验证码
+        if (!emailService.verifyCode(email, code)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Result.fail(400, msg(locale, "验证码错误或已过期")));
+        }
+        // 查找用户
+        Optional<User> ou = userDao.findByEmail(email);
         User u;
         if (ou.isPresent()) {
             u = ou.get();
             if (u.getStatus() == UserStatus.已禁用) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                        .body(Result.fail(403, msg(locale, "auth.user_disabled")));
+                        .body(Result.fail(403, msg(locale, "账号被禁用，请联系管理员")));
             }
         } else {
-            String username = "u_" + UUID.randomUUID().toString().substring(0, 8);
+            // 邮箱不存在则自动创建用户
+            String username = "email_" + UUID.randomUUID().toString().substring(0, 8);
             User newUser = User.builder()
                     .username(username)
-                    .nickname("手机用户")
-                    .phone(req.getCountryCode() + req.getPhone())
-                    .email(null)
+                    .nickname("邮箱用户")
+                    .phone(null)
+                    .email(email)
                     .passwordHash(passwordEncoder.encode(UUID.randomUUID().toString()))
                     .userType(UserType.用户)
                     .status(UserStatus.正常可用)
@@ -208,17 +192,17 @@ public class AuthController {
         }
         StpUtil.login(u.getId());
         SaTokenInfo tokenInfo = StpUtil.getTokenInfo();
-        Map<String, Object> payload2 = new LinkedHashMap<>();
-        payload2.put("tokenName", tokenInfo.getTokenName());
-        payload2.put("tokenValue", tokenInfo.getTokenValue());
-        payload2.put("userId", u.getId());
-        payload2.put("role", u.getUserType().name().toLowerCase());
-        return ResponseEntity.ok(Result.ok(payload2));
+        Map<String, Object> token = new LinkedHashMap<>();
+        token.put("tokenName", tokenInfo.getTokenName());
+        token.put("tokenValue", tokenInfo.getTokenValue());
+        token.put("userId", u.getId());
+        token.put("role", u.getUserType().name().toLowerCase());
+        return ResponseEntity.ok(Result.ok(token));
     }
-
 
     // ===================== 密码注册与登录 =====================
     @PostMapping("/password/register")
+    @Operation(summary = "密码注册")
     @Transactional
     public Result<User> passwordRegister(@RequestBody @Valid PasswordRegisterRequest req) {
         Locale locale = LocaleContextHolder.getLocale();
@@ -230,7 +214,7 @@ public class AuthController {
             return Result.fail(409, msg(locale, "用户名已存在"));
         }
         if (StringUtils.hasText(phone) && userDao.findByPhone(phone).isPresent()) {
-            return Result.fail(409, msg(locale, "改手机号已绑定别的账户"));
+            return Result.fail(409, msg(locale, "该手机号已绑定别的账户"));
         }
         if (StringUtils.hasText(email) && userDao.findByEmail(email).isPresent()) {
             return Result.fail(409, msg(locale, "该邮箱已绑定别的账号"));
@@ -252,6 +236,7 @@ public class AuthController {
     }
 
     @PostMapping("/password/login")
+    @Operation(summary = "密码登录")
     public ResponseEntity<Result<Map<String, Object>>> passwordLogin(@RequestBody @Valid PasswordLoginRequest req) {
         Locale locale = LocaleContextHolder.getLocale();
         Optional<User> ou = userDao.findByLogin(req.getLogin());
@@ -296,8 +281,9 @@ public class AuthController {
         return Result.ok();
     }
 
-    // ===================== 管理员创建（受配置 key 保护） =====================
+    // ===================== 管理员创建 =====================
     @PostMapping("/admin/create")
+    @Operation(summary = "创建管理员")
     @Transactional
     public Result<User> createAdmin(@RequestBody @Valid AdminCreateRequest req,
                                     @Value("${registration.admin-create-key}") String adminKey) {
@@ -324,9 +310,8 @@ public class AuthController {
         return Result.ok(u);
     }
 
-    // ===================== 管理员创建并登录 =====================
     @PostMapping("/admin/register-login")
-    @Operation(summary = "管理员注册并登录（单接口原子化）")
+    @Operation(summary = "管理员注册并登录")
     @Transactional
     public Result<Map<String, Object>> createAdminAndLogin(@RequestBody @Valid AdminCreateRequest req,
                                                            @Value("${registration.admin-create-key}") String adminKey) {
@@ -350,8 +335,6 @@ public class AuthController {
         if (n <= 0) {
             return Result.fail(500, msg(locale, "创建管理员失败"));
         }
-
-        // 直接登录并返回 token 信息
         StpUtil.login(u.getId());
         SaTokenInfo tokenInfo = StpUtil.getTokenInfo();
         Map<String, Object> token = new LinkedHashMap<>();
@@ -362,9 +345,10 @@ public class AuthController {
         return Result.ok(token);
     }
 
-    // ===================== 角色绑定（志愿者/队伍） =====================
+    // ===================== 角色绑定 =====================
     @SaCheckLogin
     @PostMapping("/roles/bind-volunteer")
+    @Operation(summary = "绑定志愿者角色")
     public Result<Void> bindVolunteer(@RequestBody @Valid RoleBindRequest req,
                                       @Value("${registration.volunteer-code}") String volunteerCode) {
         Locale locale = LocaleContextHolder.getLocale();
@@ -382,6 +366,7 @@ public class AuthController {
 
     @SaCheckLogin
     @PostMapping("/roles/bind-team-member")
+    @Operation(summary = "绑定队伍成员角色")
     public Result<Void> bindTeamMember(@RequestBody @Valid RoleBindRequest req,
                                        @Value("${registration.team-member-code}") String teamCode) {
         Locale locale = LocaleContextHolder.getLocale();

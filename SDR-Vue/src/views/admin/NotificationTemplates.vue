@@ -3,7 +3,7 @@ import AdminCrudPage from '../../components/AdminCrudPage.vue'
 import { listTemplates, createTemplate, updateTemplate, deleteTemplate } from '../../api/templateService'
 import type { MessageTemplate, MessageChannel } from '../../types/message_template'
 
-const channelEnum: MessageChannel[] = ['站内通知','平台公告','短信','电子邮件']
+const channelEnum: MessageChannel[] = ['站内通知','平台公告','电子邮件']
 
 const columns = [
   { key: 'id', label: 'ID', width: 80 },

@@ -13,10 +13,14 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * @deprecated 指令管理模块已废弃，不再使用
+ */
+@Deprecated
 @RestController
 @RequestMapping("/api/commands")
 @Validated
-@Tag(name = "指令管理", description = "指令的增删改查")
+@Tag(name = "指令管理", description = "指令的增删改查（已废弃）")
 public class CommandController {
     private final CommandService service;
     public CommandController(CommandService service) { this.service = service; }

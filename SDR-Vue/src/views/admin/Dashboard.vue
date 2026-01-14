@@ -1,16 +1,22 @@
 <script setup lang="ts">
 import { ref, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import { listUsers } from '@/api/userService'
-import { listEvents } from '@/api/eventService'
+import http from '@/api/http'
 import AMapLoader from '@amap/amap-jsapi-loader'
 let echarts: any = null
-import { listTasks } from '@/api/taskService'
 
 const loading = ref(false)
+const dashStats = ref<any>({})
 const userTotal = ref<number | null>(null)
+const totalReports = ref<number>(0)
+const totalEvents = ref<number>(0)
+const totalTasks = ref<number>(0)
 const events = ref<any[]>([])
-const statusStats = ref<Record<string, number>>({})
+const reportsByStatus = ref<Record<string, number>>({})
+const eventsByStatus = ref<Record<string, number>>({})
+const tasksByStatus = ref<Record<string, number>>({})
+const eventsByIntensity = ref<Record<string, number>>({})
+const recentReports = ref<any[]>([])
 const mapReady = ref(false)
 const mapError = ref<string | null>(null)
 const mapEl = ref<HTMLDivElement | null>(null)
@@ -179,12 +185,53 @@ async function initMap(){
   }
 }
 
+async function fetchDashboardStats() {
+  try {
+    // 确保token已设置
+    const token = localStorage.getItem('satoken')
+    if (!token) {
+      log('fetchDashboardStats: no token found')
+      return
+    }
+    
+    log('fetchDashboardStats: token found', { tokenLength: token.length })
+    
+    // 使用http模块而不是axios，确保使用正确的拦截器
+    const response = await http.get('/dashboard/stats')
+    log('fetchDashboardStats: response received', { code: response.data?.code })
+    
+    if (response.data && response.data.code === 200) {
+      dashStats.value = response.data.data
+      userTotal.value = dashStats.value.totalUsers || 0
+      totalReports.value = dashStats.value.totalReports || 0
+      totalEvents.value = dashStats.value.totalEvents || 0
+      totalTasks.value = dashStats.value.totalTasks || 0
+      reportsByStatus.value = dashStats.value.reportsByStatus || {}
+      eventsByStatus.value = dashStats.value.eventsByStatus || {}
+      tasksByStatus.value = dashStats.value.tasksByStatus || {}
+      eventsByIntensity.value = dashStats.value.eventsByIntensity || {}
+      events.value = dashStats.value.activeEvents || []
+      recentReports.value = dashStats.value.recentReports || []
+      log('dashboard stats fetched', { totalUsers: userTotal.value, totalReports: totalReports.value })
+    } else if (response.data && response.data.code === 401) {
+      log('fetchDashboardStats: unauthorized, redirecting to login')
+      router.push('/login')
+    }
+  } catch (error: any) {
+    log('fetchDashboardStats error', { message: String(error), status: error?.response?.status })
+    if (error?.response?.status === 401) {
+      log('fetchDashboardStats: 401 error, redirecting to login')
+      router.push('/login')
+    }
+  }
+}
+
 function resolveCenter(){
   const actives = events.value.filter(e => String(e.status) !== '已完成')
   if (actives.length){
     const e = actives[0]
-    const lat = Number(e.center_latitude) || 21.479
-    const lng = Number(e.center_longitude) || 109.119
+    const lat = Number(e.latitude) || 21.479
+    const lng = Number(e.longitude) || 109.119
     log('resolveCenter by event', { lng, lat })
     return [lng, lat]
   }
@@ -198,16 +245,15 @@ function renderMarkers(){
   overlayGroup.clearOverlays()
   const overlays: any[] = []
   events.value.filter(e => String(e.status) !== '已完成').forEach(e => {
-    const lat = Number(e.center_latitude)
-    const lng = Number(e.center_longitude)
+    const lat = Number(e.latitude)
+    const lng = Number(e.longitude)
     if (!isFinite(lat) || !isFinite(lng)) return
-    const lvl = Number(e.intensity || e.ai_level || 0)
+    const lvl = Number(e.intensity || e.aiLevel || 0)
     const color = lvl>=5?'#B00020':lvl>=4?'#E65100':lvl>=3?'#C8A600':'#0D47A1'
     const content = `<div class="pulse-marker" style="--c:${color}"></div>`
     const marker = new AMap.Marker({ position: [lng, lat], title: e.title, content, offset: new (window as any).AMap.Pixel(-10, -10) })
     const info = new AMap.InfoWindow({ offset: new AMap.Pixel(0, -30) })
-    const statusMap: Record<string,string> = { '已创建待处置': '待确认', '处置进行中': '执行中', '已处置完成待关闭': '已完成', '已关闭并归档': '已完成' }
-    const text = `${e.title}（${statusMap[String(e.status)||'']||e.status}，等级${e.intensity}）`
+    const text = `${e.title}（${e.status}，等级${e.intensity}）`
     marker.on('click', () => { info.setContent(text); info.open(map, marker.getPosition()); try { router.push({ name:'EventDetail', params:{ id: e.id } }) } catch {} })
     overlays.push(marker)
   })
@@ -243,10 +289,10 @@ async function initLeaflet(){
     map = L.map(mapEl.value).setView(centerLatLng, 12)
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map)
     events.value.filter(e => String(e.status) !== '已完成').forEach(e => {
-      const lat = Number(e.center_latitude)
-      const lng = Number(e.center_longitude)
+      const lat = Number(e.latitude)
+      const lng = Number(e.longitude)
       if (!isFinite(lat) || !isFinite(lng)) return
-      const lvl = Number(e.intensity || e.ai_level || 0)
+      const lvl = Number(e.intensity || e.aiLevel || 0)
       const color = lvl>=5?'#B00020':lvl>=4?'#E65100':lvl>=3?'#C8A600':'#0D47A1'
       const html = `<div class="pulse-marker" style="--c:${color}"></div>`
       const icon = L.divIcon({ html, className: 'pulse-wrapper', iconSize: [20,20], iconAnchor: [10,10] })
@@ -278,86 +324,71 @@ function loadLeaflet(){
 }
 
 function computeStats(){
-  const statusMap: Record<string,string> = { '已创建待处置': '待确认', '处置进行中': '执行中', '已处置完成待关闭': '已完成', '已关闭并归档': '已完成' }
-  const s: Record<string, number> = {}
-  events.value.forEach(e => { const k = statusMap[String(e.status)||'']||String(e.status||'未知'); s[k] = (s[k]||0)+1 })
-  statusStats.value = s
+  // Stats are now fetched from API, just render charts
   renderCharts()
 }
 
 onMounted(async () => {
   loading.value = true
   try {
-    const u = await listUsers({ page: 1, pageSize: 1, sortBy: 'created_at', sortOrder: 'desc' })
-    userTotal.value = u.total
-    const ev = await listEvents({ page: 1, pageSize: 100 })
-    events.value = ev.items
-    log('events fetched', { count: events.value.length })
+    // 等待一小段时间，确保token已经设置到localStorage和axios
+    await new Promise(resolve => setTimeout(resolve, 100))
+    await fetchDashboardStats()
     computeStats()
-    await computeResource()
-  } catch {} finally {
+  } catch (error) {
+    log('onMounted error', { message: String(error) })
+  } finally {
     loading.value = false
     initMap()
   }
 })
 
-async function computeResource(){
-  try {
-    const rs = await listTasks({ page: 1, pageSize: 200 } as any)
-    const items = rs.items || []
-    const statusMap: Record<string, number> = { 出勤: 0, 待命: 0, 维护: 0 }
-    items.forEach(t => {
-      const st = String(t.status||'')
-      if (st.includes('执行中')) statusMap.出勤 = (statusMap.出勤 || 0) + 1
-      else if (st.includes('已取消')) statusMap.维护 = (statusMap.维护 || 0) + 1
-      else statusMap.待命 = (statusMap.待命 || 0) + 1
-    })
-    renderResourcePie(statusMap)
-  } catch {}
-}
-
 async function renderCharts(){
   await ensureEcharts()
   try {
-    if (!barEl.value) return
-    const chart = echarts.init(barEl.value)
-    const buckets = [0,0,0,0]
-    events.value.forEach(e => {
-      const lvl = Number(e.intensity || e.ai_level || 0)
-      if (lvl>=5) buckets[0]++
-      else if (lvl>=4) buckets[1]++
-      else if (lvl>=3) buckets[2]++
-      else buckets[3]++
-    })
-    chart.setOption({
-      grid: { left: 80, right: 20, top: 30, bottom: 20 },
-      xAxis: { type: 'value' },
-      yAxis: { type: 'category', data: ['特大危急','高度紧急','中度紧急','低度关注'] },
-      series: [{ type: 'bar', data: buckets, itemStyle: { color: '#ff6e61' } }]
-    })
+    // 事件强度分布柱状图
+    if (barEl.value) {
+      const chart = echarts.init(barEl.value)
+      const intensityData = [
+        eventsByIntensity.value['特大危急'] || 0,
+        eventsByIntensity.value['高度紧急'] || 0,
+        eventsByIntensity.value['中度紧急'] || 0,
+        eventsByIntensity.value['低度关注'] || 0
+      ]
+      chart.setOption({
+        grid: { left: 80, right: 20, top: 30, bottom: 20 },
+        xAxis: { type: 'value' },
+        yAxis: { type: 'category', data: ['特大危急','高度紧急','中度紧急','低度关注'] },
+        series: [{ type: 'bar', data: intensityData, itemStyle: { color: '#ff6e61' } }]
+      })
+    }
+    
+    // 上报状态饼图
+    if (pieEl.value) {
+      const chart = echarts.init(pieEl.value)
+      const pieData = Object.entries(reportsByStatus.value).map(([name, value]) => ({ name, value }))
+      chart.setOption({
+        tooltip: { trigger: 'item' },
+        legend: { orient: 'vertical', left: 'left' },
+        series: [{
+          type: 'pie',
+          radius: '50%',
+          data: pieData,
+          emphasis: {
+            itemStyle: {
+              shadowBlur: 10,
+              shadowOffsetX: 0,
+              shadowColor: 'rgba(0, 0, 0, 0.5)'
+            }
+          }
+        }]
+      })
+    }
+    
     await nextTick()
-  } catch {}
-}
-
-async function renderResourcePie(statusMap: Record<string, number>){
-  await ensureEcharts()
-  try {
-    if (!pieEl.value) return
-    const chart = echarts.init(pieEl.value)
-    chart.setOption({
-      tooltip: { trigger: 'item' },
-      series: [{
-        type: 'pie', radius: ['50%','70%'],
-        data: [
-          { name: '出勤', value: statusMap.出勤, itemStyle: { color: '#3BA272' } },
-          { name: '待命', value: statusMap.待命, itemStyle: { color: '#4B97E2' } },
-          { name: '维护', value: statusMap.维护, itemStyle: { color: '#B0B0B0' } }
-        ],
-        label: { formatter: '{b}: {c}' }
-      }]
-    })
-    await nextTick()
-  } catch {}
+  } catch (error) {
+    log('renderCharts error', { message: String(error) })
+  }
 }
 
 
@@ -373,24 +404,50 @@ function ensureEcharts(){
     document.head.appendChild(s)
   })
 }
+
+function formatTime(timeStr: string) {
+  if (!timeStr) return ''
+  try {
+    const date = new Date(timeStr)
+    const now = new Date()
+    const diff = now.getTime() - date.getTime()
+    const minutes = Math.floor(diff / 60000)
+    const hours = Math.floor(diff / 3600000)
+    const days = Math.floor(diff / 86400000)
+    
+    if (minutes < 1) return '刚刚'
+    if (minutes < 60) return `${minutes}分钟前`
+    if (hours < 24) return `${hours}小时前`
+    if (days < 7) return `${days}天前`
+    
+    return date.toLocaleDateString('zh-CN')
+  } catch {
+    return timeStr
+  }
+}
 </script>
 
 <template>
   <div class="dashboard" v-loading="loading">
     <el-row :gutter="16" class="top-row">
-      <el-col :span="8">
+      <el-col :span="6">
         <el-card shadow="hover">
           <div class="metric"><div class="label">用户总数</div><div class="value">{{ userTotal ?? '—' }}</div></div>
         </el-card>
       </el-col>
-      <el-col :span="8">
+      <el-col :span="6">
         <el-card shadow="hover">
-          <div class="metric"><div class="label">系统状态</div><div class="value">正常</div></div>
+          <div class="metric"><div class="label">灾情上报</div><div class="value">{{ totalReports }}</div></div>
         </el-card>
       </el-col>
-      <el-col :span="8">
+      <el-col :span="6">
         <el-card shadow="hover">
-          <div class="metric"><div class="label">快速入口</div><div class="value">请使用左侧导航</div></div>
+          <div class="metric"><div class="label">灾情事件</div><div class="value">{{ totalEvents }}</div></div>
+        </el-card>
+      </el-col>
+      <el-col :span="6">
+        <el-card shadow="hover">
+          <div class="metric"><div class="label">救援任务</div><div class="value">{{ totalTasks }}</div></div>
         </el-card>
       </el-col>
     </el-row>
@@ -408,16 +465,43 @@ function ensureEcharts(){
       </el-col>
       <el-col :span="8">
         <el-card shadow="never" class="stats-card" ref="statsCardEl">
-          <div class="stats-title">灾情上报统计</div>
-          <div class="stats-item" v-for="(v,k) in statusStats" :key="k">
+          <div class="stats-title">事件状态统计</div>
+          <div class="stats-item" v-for="(v,k) in eventsByStatus" :key="k">
+            <span class="name">{{ k }}</span>
+            <span class="count">{{ v }}</span>
+          </div>
+          <div class="stats-title" style="margin-top: 16px;">任务状态统计</div>
+          <div class="stats-item" v-for="(v,k) in tasksByStatus" :key="k">
             <span class="name">{{ k }}</span>
             <span class="count">{{ v }}</span>
           </div>
           <div class="charts">
             <div class="chart-title">事件严重级分布</div>
             <div ref="barEl" class="chart bar"></div>
-            <div class="chart-title" style="margin-top:12px">资源状态</div>
-            <div ref="pieEl" class="chart pie"></div>
+          </div>
+        </el-card>
+      </el-col>
+    </el-row>
+    <el-row :gutter="16" class="bottom-row">
+      <el-col :span="12">
+        <el-card shadow="never">
+          <div class="chart-title">上报状态分布</div>
+          <div ref="pieEl" class="chart pie"></div>
+        </el-card>
+      </el-col>
+      <el-col :span="12">
+        <el-card shadow="never">
+          <div class="chart-title">最近上报</div>
+          <div class="recent-list">
+            <div v-for="report in recentReports" :key="report.id" class="recent-item">
+              <div class="recent-title">{{ report.title }}</div>
+              <div class="recent-meta">
+                <span class="recent-status">{{ report.status }}</span>
+                <span class="recent-level">等级{{ report.level }}</span>
+                <span class="recent-time">{{ formatTime(report.createdAt) }}</span>
+              </div>
+            </div>
+            <div v-if="recentReports.length === 0" class="empty-text">暂无上报记录</div>
           </div>
         </el-card>
       </el-col>
@@ -429,10 +513,11 @@ function ensureEcharts(){
 <style scoped>
 .dashboard { padding: 0.5%; --dash-card-h: 600px; }
 .top-row { margin-bottom: 12px; }
-.main-row { align-items: stretch; }
+.main-row { align-items: stretch; margin-bottom: 12px; }
+.bottom-row { align-items: stretch; }
 .metric { display: flex; flex-direction: column; gap: 8px; }
-.label { color: #666; }
-.value { font-size: 20px; font-weight: 600; }
+.label { color: #666; font-size: 14px; }
+.value { font-size: 24px; font-weight: 600; color: #409eff; }
 .map-card { height: var(--dash-card-h); overflow: hidden; }
 .map-card :deep(.el-card__body){ height: var(--dash-card-h); padding: 0; }
 .map-wrap { position: relative; height: 100%; }
@@ -440,13 +525,24 @@ function ensureEcharts(){
 .map-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #999; }
 .map-log { position: absolute; left: 6px; right: 6px; bottom: 6px; max-height: 200px; overflow: auto; background: rgba(0,0,0,.04); padding: 6px; font-size: 12px; color: #333; }
 .stats-card { height: var(--dash-card-h); display: flex; flex-direction: column; padding: 0; overflow: hidden; }
-.stats-card :deep(.el-card__body){ height: var(--dash-card-h); padding: 12px; }
-.stats-title { font-weight: 600; margin-bottom: 12px; }
+.stats-card :deep(.el-card__body){ height: var(--dash-card-h); padding: 12px; overflow-y: auto; }
+.stats-title { font-weight: 600; margin-bottom: 12px; font-size: 15px; }
 .stats-item { display: flex; justify-content: space-between; padding: 8px 4px; border-bottom: 1px solid #f0f0f0; }
-.charts { margin-top: 8px; }
+.stats-item .name { color: #666; }
+.stats-item .count { font-weight: 600; color: #409eff; }
+.charts { margin-top: 16px; }
 .chart { width: 100%; }
 .bar { height: 160px; }
-.pie { height: 160px; }
+.pie { height: 300px; }
+.chart-title { font-weight: 600; margin-bottom: 12px; font-size: 15px; }
+.recent-list { max-height: 350px; overflow-y: auto; }
+.recent-item { padding: 12px 0; border-bottom: 1px solid #f0f0f0; }
+.recent-item:last-child { border-bottom: none; }
+.recent-title { font-size: 14px; margin-bottom: 6px; color: #333; }
+.recent-meta { display: flex; gap: 12px; font-size: 12px; color: #999; }
+.recent-status { color: #409eff; }
+.recent-level { color: #e6a23c; }
+.empty-text { text-align: center; padding: 40px 0; color: #999; }
 :global(.pulse-marker){ position: relative; width: 22px; height: 22px; border-radius: 50%; background: var(--c); box-shadow: 0 0 14px var(--c); }
 :global(.pulse-marker)::after{ content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--c); opacity: .65; animation: pulse 1.2s ease-out infinite; }
 @keyframes pulse { 0%{ transform: scale(1); opacity:.65 } 70%{ transform: scale(2.2); opacity:0 } 100%{ transform: scale(1); opacity:0 } }
