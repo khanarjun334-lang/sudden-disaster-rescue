@@ -7,18 +7,27 @@ export async function login(
   username: string,
   password: string
 ): Promise<{ token: string; userId?: number; role?: string }> {
-  const resp = await http.post('/auth/password/login', { login: username, password })
+  try {
+    const resp = await http.post('/auth/password/login', { login: username, password })
 
-  const payload = (resp.data as any)?.data || {}
-  const headerToken = (resp.headers as any)?.satoken || (resp.headers as any)?.authorization
-  const bodyToken = payload?.tokenValue || (resp.data as any)?.token || payload?.token
-  const token = bodyToken || headerToken
+    const payload = (resp.data as any)?.data || {}
+    const headerToken = (resp.headers as any)?.satoken || (resp.headers as any)?.authorization
+    const bodyToken = payload?.tokenValue || (resp.data as any)?.token || payload?.token
+    const token = bodyToken || headerToken
 
-  if (!token) throw new Error('登录返回缺少token')
-  // 存储供请求拦截器使用
-  localStorage.setItem('satoken', token)
+    if (!token) throw new Error('登录失败，请重试')
+    // 存储供请求拦截器使用
+    localStorage.setItem('satoken', token)
 
-  return { token, userId: payload?.userId, role: payload?.role }
+    return { token, userId: payload?.userId, role: payload?.role }
+  } catch (error: any) {
+    // 如果是HTTP拦截器已经处理过的错误，直接抛出
+    if (error.message) {
+      throw error
+    }
+    // 其他未知错误
+    throw new Error('登录失败，请检查用户名和密码')
+  }
 }
 
 // 根据后端接口，按 userId 获取用户信息
@@ -82,22 +91,34 @@ export async function registerAdminAndLogin(payload: {
   email?: string
   password: string
 }): Promise<{ token: string; userId?: number; role?: string }> {
-  const body = {
-    key: payload.key,
-    username: payload.username,
-    nickname: payload.nickname,
-    phone: payload.phone,
-    email: payload.email,
-    password: payload.password
+  try {
+    const body = {
+      key: payload.key,
+      username: payload.username,
+      nickname: payload.nickname,
+      phone: payload.phone,
+      email: payload.email,
+      password: payload.password
+    }
+    const resp = await http.post('/auth/admin/register-login', body)
+    const payloadData = (resp.data as any)?.data || {}
+    const headerToken = (resp.headers as any)?.satoken || (resp.headers as any)?.authorization
+    const bodyToken = payloadData?.tokenValue || (resp.data as any)?.token || payloadData?.token
+    const token = bodyToken || headerToken
+    if (!token) {
+      const errorMsg = (resp.data as any)?.message || '注册失败，请检查输入'
+      throw new Error(errorMsg)
+    }
+    localStorage.setItem('satoken', token)
+    return { token, userId: payloadData?.userId, role: payloadData?.role }
+  } catch (error: any) {
+    // 如果是HTTP拦截器已经处理过的错误，直接抛出
+    if (error.message) {
+      throw error
+    }
+    // 其他未知错误
+    throw new Error('注册失败，请稍后重试')
   }
-  const resp = await http.post('/auth/admin/register-login', body)
-  const payloadData = (resp.data as any)?.data || {}
-  const headerToken = (resp.headers as any)?.satoken || (resp.headers as any)?.authorization
-  const bodyToken = payloadData?.tokenValue || (resp.data as any)?.token || payloadData?.token
-  const token = bodyToken || headerToken
-  if (!token) throw new Error((resp.data as any)?.message || '注册登录返回缺少token')
-  localStorage.setItem('satoken', token)
-  return { token, userId: payloadData?.userId, role: payloadData?.role }
 }
 
 export async function changePassword(oldPassword: string, newPassword: string): Promise<void> {
@@ -111,7 +132,8 @@ export async function sendEmailCode(email: string, scene: string = 'login'): Pro
     const resp = await http.post('/auth/email/send', { email, scene })
     return resp.data as any
   } catch (e: any) {
-    return { success: false, code: 503, message: 'email provider disabled' } as any
+    // 返回友好的错误信息
+    return { success: false, code: 503, message: '邮件服务暂时不可用' } as any
   }
 }
 

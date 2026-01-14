@@ -43,11 +43,11 @@ public class MessageRecord {
     @Comment("场景编码（触发来源）")
     private String sceneCode;
 
-    /** 渠道：platform_notice|announcement|sms|email */
+    /** 渠道：platform_notice|announcement|email */
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(name = "channel", length = 32, nullable = false)
-    @Comment("渠道：platform_notice|announcement|sms|email")
+    @Comment("渠道：platform_notice|announcement|email")
     private Channel channel;
 
     /** 标题（平台/邮箱用） */

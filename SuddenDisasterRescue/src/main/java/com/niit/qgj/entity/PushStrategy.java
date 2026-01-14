@@ -52,11 +52,11 @@ public class PushStrategy {
     @Comment("模板ID")
     private MessageTemplate template;
 
-    /** 渠道：platform_notice|announcement|sms|email */
+    /** 渠道：platform_notice|announcement|email */
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(name = "channel", length = 32, nullable = false)
-    @Comment("渠道：platform_notice|announcement|sms|email")
+    @Comment("渠道：platform_notice|announcement|email")
     private Channel channel;
 
     /** 创建时间 */

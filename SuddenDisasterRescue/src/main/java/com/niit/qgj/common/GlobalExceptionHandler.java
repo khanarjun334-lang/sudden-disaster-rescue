@@ -62,19 +62,67 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public Result<?> handleDataIntegrity(DataIntegrityViolationException ex) {
-        return Result.fail(409, "存在外键引用或数据约束，无法执行操作");
+        String message = ex.getMessage();
+        // 检查是否是唯一键冲突
+        if (message != null && (message.contains("Duplicate entry") || message.contains("duplicate key"))) {
+            if (message.contains("uk_user_username") || message.contains("username")) {
+                return Result.fail(409, "用户名已存在");
+            } else if (message.contains("uk_user_phone") || message.contains("phone")) {
+                return Result.fail(409, "手机号已被使用");
+            } else if (message.contains("uk_user_email") || message.contains("email")) {
+                return Result.fail(409, "邮箱已被使用");
+            } else if (message.contains("uk_team_code") || message.contains("code")) {
+                return Result.fail(409, "编码已存在");
+            }
+            return Result.fail(409, "数据已存在，请检查输入");
+        }
+        // 外键约束
+        if (message != null && (message.contains("foreign key") || message.contains("Cannot delete"))) {
+            return Result.fail(409, "该数据正在被使用，无法删除");
+        }
+        return Result.fail(409, "操作失败，数据冲突");
     }
 
     @ExceptionHandler(java.sql.SQLIntegrityConstraintViolationException.class)
     public Result<?> handleSqlIntegrity(java.sql.SQLIntegrityConstraintViolationException ex) {
-        return Result.fail(409, "违反数据库约束（唯一键/外键），操作被拒绝");
+        String message = ex.getMessage();
+        // 检查是否是唯一键冲突
+        if (message != null && (message.contains("Duplicate entry") || message.contains("duplicate key"))) {
+            if (message.contains("uk_user_username") || message.contains("username")) {
+                return Result.fail(409, "用户名已存在");
+            } else if (message.contains("uk_user_phone") || message.contains("phone")) {
+                return Result.fail(409, "手机号已被使用");
+            } else if (message.contains("uk_user_email") || message.contains("email")) {
+                return Result.fail(409, "邮箱已被使用");
+            }
+            return Result.fail(409, "数据已存在，请检查输入");
+        }
+        // 外键约束
+        if (message != null && (message.contains("foreign key") || message.contains("Cannot delete"))) {
+            return Result.fail(409, "该数据正在被使用，无法删除");
+        }
+        return Result.fail(409, "操作失败，数据约束冲突");
     }
 
     @ExceptionHandler(org.hibernate.exception.ConstraintViolationException.class)
     public Result<?> handleHibernateConstraint(org.hibernate.exception.ConstraintViolationException ex) {
-        String name = ex.getConstraintName();
-        String msg = name != null ? ("违反数据库约束：" + name) : "违反数据库约束";
-        return Result.fail(409, msg);
+        String message = ex.getSQLException() != null ? ex.getSQLException().getMessage() : null;
+        // 检查是否是唯一键冲突
+        if (message != null && (message.contains("Duplicate entry") || message.contains("duplicate key"))) {
+            if (message.contains("uk_user_username") || message.contains("username")) {
+                return Result.fail(409, "用户名已存在");
+            } else if (message.contains("uk_user_phone") || message.contains("phone")) {
+                return Result.fail(409, "手机号已被使用");
+            } else if (message.contains("uk_user_email") || message.contains("email")) {
+                return Result.fail(409, "邮箱已被使用");
+            }
+            return Result.fail(409, "数据已存在，请检查输入");
+        }
+        // 外键约束
+        if (message != null && (message.contains("foreign key") || message.contains("Cannot delete"))) {
+            return Result.fail(409, "该数据正在被使用，无法删除");
+        }
+        return Result.fail(409, "操作失败，数据约束冲突");
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
@@ -91,6 +139,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public Result<?> handleGeneric(Exception ex) {
-        return Result.fail(500, "服务器内部错误");
+        // 记录详细错误日志供开发人员排查
+        ex.printStackTrace();
+        // 但只返回通用错误信息给前端
+        return Result.fail(500, "服务器繁忙，请稍后重试");
     }
 }

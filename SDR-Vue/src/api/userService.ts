@@ -108,14 +108,3 @@ export async function importUsersBulk(rows: Partial<User>[]) {
   )
   return resp.data
 }
-
-// 集成接口示例
-export async function sendAliyunSms(phone: string, sceneCode = 'test_scene') {
-  const resp = await http.post('/auth/sms/send', { countryCode: '86', phone })
-  return resp.data
-}
-
-export async function wxLogin(wxCode: string) {
-  const resp = await http.post('/auth/wechat/mp/login', { jsCode: wxCode })
-  return resp.data
-}

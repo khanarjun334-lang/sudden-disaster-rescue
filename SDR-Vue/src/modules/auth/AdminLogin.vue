@@ -51,7 +51,9 @@ async function submit() {
     console.log('[AdminLogin] Router replace completed')
   } catch (e: any) {
     console.error('[AdminLogin] Login failed:', e)
-    ElMessage.error(e?.message || '登录失败')
+    // 显示友好的错误消息
+    const errorMsg = e?.message || '登录失败，请检查用户名和密码'
+    ElMessage.error(errorMsg)
   } finally {
     loading.value = false
   }
@@ -81,11 +83,13 @@ async function submitRegister() {
     if (userId) {
       await auth.fetchMeById(userId)
     }
-    ElMessage.success('管理员创建并登录成功')
+    ElMessage.success('注册成功')
     const redirect = (route.query.redirect as string) || '/admin/dashboard'
     router.replace(redirect)
   } catch (e: any) {
-    ElMessage.error(e?.message || '注册失败')
+    // 显示友好的错误消息
+    const errorMsg = e?.message || '注册失败，请检查输入'
+    ElMessage.error(errorMsg)
   } finally {
     loading.value = false
   }
@@ -98,9 +102,11 @@ async function sendCode() {
   try {
     const resp: any = await sendEmailCode(emailAddr.value, 'login')
     if (resp?.code === 503) {
-      ElMessage.info('邮箱验证码服务未启用')
+      ElMessage.warning('邮件服务暂时不可用，请稍后重试')
+    } else if (resp?.success === false) {
+      ElMessage.error(resp?.message || '发送失败')
     } else {
-      ElMessage.success('验证码已发送')
+      ElMessage.success('验证码已发送到您的邮箱')
       emailCooldown.value = 60
       if (emailTimer) { try { clearInterval(emailTimer) } catch {} }
       emailTimer = setInterval(() => {
@@ -113,7 +119,11 @@ async function sendCode() {
         }
       }, 1000)
     }
-  } catch (e: any) { ElMessage.error(e?.message || '发送失败') } finally { emailSending.value = false }
+  } catch (e: any) { 
+    ElMessage.error(e?.message || '发送失败，请稍后重试') 
+  } finally { 
+    emailSending.value = false 
+  }
 }
 
 async function submitEmailLogin() {
@@ -122,7 +132,7 @@ async function submitEmailLogin() {
   loading.value = true
   try {
     const { token, userId } = await emailLogin(emailAddr.value, emailCode.value)
-    if (!token) throw new Error('登录失败')
+    if (!token) throw new Error('登录失败，请重试')
     auth.setToken(token)
     auth.setUserId(userId ?? null)
     if (userId) {
@@ -137,7 +147,9 @@ async function submitEmailLogin() {
     ElMessage.success('登录成功')
     router.replace(redirect)
   } catch (e: any) {
-    ElMessage.error(e?.message || '登录失败')
+    // 显示友好的错误消息
+    const errorMsg = e?.message || '登录失败，请检查邮箱和验证码'
+    ElMessage.error(errorMsg)
   } finally {
     loading.value = false
   }

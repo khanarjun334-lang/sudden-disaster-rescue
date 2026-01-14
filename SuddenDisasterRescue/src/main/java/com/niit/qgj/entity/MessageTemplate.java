@@ -41,11 +41,11 @@ public class MessageTemplate {
     @Comment("模板编码（唯一）")
     private String code;
 
-    /** 渠道：platform_notice|announcement|sms|email */
+    /** 渠道：platform_notice|announcement|email */
     @NotNull
     @Enumerated(EnumType.STRING)
     @Column(name = "channel", length = 32, nullable = false)
-    @Comment("渠道：platform_notice|announcement|sms|email")
+    @Comment("渠道：platform_notice|announcement|email")
     private Channel channel;
 
     /** 标题（用于平台/邮箱） */

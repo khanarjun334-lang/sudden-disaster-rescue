@@ -8,7 +8,7 @@ import { listUsers } from '../../api/userService'
 import { listTemplates } from '../../api/templateService'
 import { ElMessage } from 'element-plus'
 
-const channelEnum: MessageChannel[] = ['站内通知','平台公告','短信','电子邮件']
+const channelEnum: MessageChannel[] = ['站内通知','平台公告','电子邮件']
 const roleEnum = ['管理员','志愿者','队伍成员','用户']
 const users = ref<any[]>([])
 const templates = ref<any[]>([])

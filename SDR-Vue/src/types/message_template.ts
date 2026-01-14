@@ -1,4 +1,4 @@
-export type MessageChannel = '站内通知' | '平台公告' | '短信' | '电子邮件'
+export type MessageChannel = '站内通知' | '平台公告' | '电子邮件'
 
 export interface MessageTemplate {
   id: number
