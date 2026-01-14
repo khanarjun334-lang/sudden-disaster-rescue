@@ -98,7 +98,7 @@ features:
   debug:
     request-logging-enabled: true
 
-# 注册邀请码
+# 注册码
 registration:
   volunteer-code: ${VOLUNTEER_CODE:VOL-2025}
   team-member-code: ${TEAM_CODE:TEAM-2025}

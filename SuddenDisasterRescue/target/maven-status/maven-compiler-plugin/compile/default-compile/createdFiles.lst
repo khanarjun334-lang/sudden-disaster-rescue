@@ -11,8 +11,6 @@ com\niit\qgj\controller\DisasterEventReportController.class
 com\niit\qgj\service\TeamService.class
 com\niit\qgj\SDRApplication.class
 com\niit\qgj\entity\enums\EventStatus.class
-com\niit\qgj\service\impl\CommandServiceImpl.class
-com\niit\qgj\dao\CommandDao.class
 com\niit\qgj\entity\DisasterEvent.class
 com\niit\qgj\common\PageRequest.class
 com\niit\qgj\service\impl\UserServiceImpl.class
@@ -25,13 +23,11 @@ com\niit\qgj\mapper\TaskAssignmentMapper.class
 com\niit\qgj\controller\FileController.class
 com\niit\qgj\controller\VolunteerApplicationController.class
 com\niit\qgj\entity\PushStrategy.class
-com\niit\qgj\entity\Command$CommandBuilder.class
 com\niit\qgj\email\EmailServiceImpl.class
 com\niit\qgj\entity\TaskAssignment.class
 com\niit\qgj\config\CorsConfig.class
 com\niit\qgj\service\MessageRecordService.class
 com\niit\qgj\websocket\WsHandshakeLoggingInterceptor.class
-com\niit\qgj\service\CommandService.class
 com\niit\qgj\entity\TaskAssignment$TaskAssignmentBuilder.class
 com\niit\qgj\mapper\DisasterReportMapper.class
 com\niit\qgj\entity\enums\AudienceType.class
@@ -117,7 +113,6 @@ com\niit\qgj\controller\EnumController$Option.class
 com\niit\qgj\dao\TaskAssignmentDao.class
 com\niit\qgj\service\PushStrategyService.class
 com\niit\qgj\service\DisasterEventReportService.class
-com\niit\qgj\controller\CommandController.class
 com\niit\qgj\entity\DisasterReport.class
 com\niit\qgj\mapper\PushStrategyMapper.class
 com\niit\qgj\entity\enums\AssignmentStatus.class
@@ -127,7 +122,6 @@ com\niit\qgj\dao\MessageTemplateDao.class
 com\niit\qgj\mapper\DisasterEventMapper.class
 com\niit\qgj\mapper\TaskMapper.class
 com\niit\qgj\dao\TeamDao.class
-com\niit\qgj\entity\Command.class
 com\niit\qgj\notify\NotificationConsumer$1.class
 com\niit\qgj\email\EmailService.class
 com\niit\qgj\service\DisasterEventService.class
@@ -136,6 +130,5 @@ com\niit\qgj\dto\AdminCreateRequest.class
 com\niit\qgj\config\WebMvcConfig.class
 com\niit\qgj\entity\enums\TaskType.class
 com\niit\qgj\entity\TeamMember.class
-com\niit\qgj\mapper\CommandMapper.class
 com\niit\qgj\controller\TeamMemberController.class
 com\niit\qgj\entity\PushStrategy$PushStrategyBuilder.class

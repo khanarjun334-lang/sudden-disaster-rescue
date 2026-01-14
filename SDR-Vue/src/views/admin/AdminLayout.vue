@@ -7,7 +7,7 @@ import { useNotificationsStore } from '@/stores/notifications'
 import type { NotificationItem } from '@/stores/notifications'
 import { Bell } from '@element-plus/icons-vue'
 import { DataBoard, User, MapLocation, Edit, UserFilled, List, Document, Setting, Message, Fold, Expand, ArrowDown, Delete } from '@element-plus/icons-vue'
-import { changePassword, sendSmsCode, sendEmailCode, rebindPhone, resetPasswordBySms, bindPhone } from '@/api/authService'
+import { changePassword, sendEmailCode } from '@/api/authService'
 import { uploadUserAvatar, updateUser } from '@/api/userService'
 import type { UploadRequestOptions } from 'element-plus'
 
@@ -44,7 +44,7 @@ async function deleteNotification(n: NotificationItem) {
 
 const profileOpen = ref(false)
 const profileEdit = ref(false)
-const editModel = ref({ nickname: '', email: '', phone: '' })
+const editModel = ref({ nickname: '', email: '' })
 const emailCode = ref('')
 const emailSending = ref(false)
 const emailCooldown = ref(0)
@@ -81,14 +81,6 @@ async function refreshAvatar() {
 }
 watch(avatarSrc, () => { refreshAvatar() }, { immediate: true })
 onUnmounted(() => { if (avatarObjUrl) { try { URL.revokeObjectURL(avatarObjUrl) } catch {} } })
-const phoneOldCode = ref('')
-const phoneNewCode = ref('')
-const phoneOldSending = ref(false)
-const phoneNewSending = ref(false)
-const phoneOldCooldown = ref(0)
-const phoneNewCooldown = ref(0)
-let phoneOldTimer: any = null
-let phoneNewTimer: any = null
 async function sendEmailBindCode(){
   if (!editModel.value.email) { ElMessage.error('请输入邮箱'); return }
   emailSending.value = true
@@ -115,8 +107,7 @@ function startEditProfile(){
   profileEdit.value = true
   editModel.value = {
     nickname: auth.user?.nickname || '',
-    email: auth.user?.email || '',
-    phone: auth.user?.phone || ''
+    email: auth.user?.email || ''
   }
 }
 async function saveProfile(){
@@ -126,16 +117,6 @@ async function saveProfile(){
   if ((editModel.value.email||'') !== (auth.user?.email||'')) {
     if (!emailCode.value) { ElMessage.error('请输入邮箱验证码'); return }
     payload.email = editModel.value.email
-  }
-  if ((editModel.value.phone||'') !== (auth.user?.phone||'')) {
-    const isBound = !!(auth.user?.phone || '')
-    if (isBound) {
-      if (!phoneOldCode.value || !phoneNewCode.value) { ElMessage.error('请填写旧/新手机号验证码'); return }
-      try { await rebindPhone(phoneOldCode.value, phoneNewCode.value, editModel.value.phone, '86', '86'); await auth.fetchMeIfPossible() } catch(e:any) { ElMessage.error(e?.message||'更换手机号失败'); return }
-    } else {
-      if (!phoneNewCode.value) { ElMessage.error('请输入手机号验证码'); return }
-      try { await bindPhone('86', editModel.value.phone, phoneNewCode.value); await auth.fetchMeIfPossible() } catch(e:any) { ElMessage.error(e?.message||'绑定手机号失败'); return }
-    }
   }
   const updated = await updateUser(auth.user.id, payload)
   auth.user = { ...updated }
@@ -157,22 +138,6 @@ async function doUploadAvatar(o: UploadRequestOptions){
 const passwordOpen = ref(false)
 const pwdLoading = ref(false)
 const passwordForm = ref({ old: '', new1: '', new2: '' })
-const pwdTab = ref<'byOld'|'bySms'>('byOld')
-const smsPhone = ref('')
-const smsCode = ref('')
-const smsSending = ref(false)
-async function sendPwdSms(){
-  if (!smsPhone.value) { ElMessage.error('请输入手机号'); return }
-  smsSending.value = true
-  try{
-    const resp:any = await sendSmsCode(smsPhone.value, '86', 'login')
-    if (resp?.code === 503) {
-      ElMessage.info('短信功能未启用，已预留流程')
-    } else {
-      ElMessage.success('验证码已发送')
-    }
-  }catch(e:any){ ElMessage.error(e?.message || '发送失败') } finally { smsSending.value=false }
-}
 
 async function submitChangePassword() {
   if (!passwordForm.value.old || !passwordForm.value.new1 || !passwordForm.value.new2) {
@@ -185,12 +150,7 @@ async function submitChangePassword() {
   }
   pwdLoading.value = true
   try {
-    if (pwdTab.value==='byOld') {
-      await changePassword(passwordForm.value.old, passwordForm.value.new1)
-    } else {
-      if (!smsPhone.value || !smsCode.value) { ElMessage.error('请填写手机号与短信验证码'); pwdLoading.value=false; return }
-      await resetPasswordBySms('86', smsPhone.value, smsCode.value, passwordForm.value.new1)
-    }
+    await changePassword(passwordForm.value.old, passwordForm.value.new1)
     ElMessage.success('密码已更新')
     passwordOpen.value = false
     passwordForm.value = { old: '', new1: '', new2: '' }
@@ -201,86 +161,9 @@ async function submitChangePassword() {
   }
 }
 
-async function sendPhoneOldCode(){
-  const phoneFull = auth.user?.phone || ''
-  const phoneLocal = phoneFull.startsWith('86') ? phoneFull.slice(2) : phoneFull
-  if (!phoneLocal) { ElMessage.error('旧手机号为空'); return }
-  phoneOldSending.value=true
-  try{
-    const resp:any = await sendSmsCode(phoneLocal, '86', 'rebind')
-    if (resp?.code===503) {
-      ElMessage.info('短信未启用，流程预留')
-    } else if (resp?.code===429) {
-      ElMessage.warning('发送频繁，请稍候再试')
-      phoneOldCooldown.value = 60
-      if (phoneOldTimer) { try { clearInterval(phoneOldTimer) } catch {} }
-      phoneOldTimer = setInterval(() => {
-        if (phoneOldCooldown.value <= 1) {
-          phoneOldCooldown.value = 0
-          try { clearInterval(phoneOldTimer) } catch {}
-          phoneOldTimer = null
-        } else {
-          phoneOldCooldown.value = phoneOldCooldown.value - 1
-        }
-      }, 1000)
-    } else {
-      ElMessage.success('验证码已发送')
-      phoneOldCooldown.value = 60
-      if (phoneOldTimer) { try { clearInterval(phoneOldTimer) } catch {} }
-      phoneOldTimer = setInterval(() => {
-        if (phoneOldCooldown.value <= 1) {
-          phoneOldCooldown.value = 0
-          try { clearInterval(phoneOldTimer) } catch {}
-          phoneOldTimer = null
-        } else {
-          phoneOldCooldown.value = phoneOldCooldown.value - 1
-        }
-      }, 1000)
-    }
-  }catch(e:any){ ElMessage.error(e?.message||'发送失败') } finally { phoneOldSending.value=false }
-}
-async function sendPhoneNewCode(){
-  if (!editModel.value.phone) { ElMessage.error('请输入新手机号'); return }
-  phoneNewSending.value=true
-  try{
-    const resp:any = await sendSmsCode(editModel.value.phone, '86', 'rebind')
-    if (resp?.code===503) {
-      ElMessage.info('短信未启用，流程预留')
-    } else if (resp?.code===429) {
-      ElMessage.warning('发送频繁，请稍候再试')
-      phoneNewCooldown.value = 60
-      if (phoneNewTimer) { try { clearInterval(phoneNewTimer) } catch {} }
-      phoneNewTimer = setInterval(() => {
-        if (phoneNewCooldown.value <= 1) {
-          phoneNewCooldown.value = 0
-          try { clearInterval(phoneNewTimer) } catch {}
-          phoneNewTimer = null
-        } else {
-          phoneNewCooldown.value = phoneNewCooldown.value - 1
-        }
-      }, 1000)
-    } else {
-      ElMessage.success('验证码已发送')
-      phoneNewCooldown.value = 60
-      if (phoneNewTimer) { try { clearInterval(phoneNewTimer) } catch {} }
-      phoneNewTimer = setInterval(() => {
-        if (phoneNewCooldown.value <= 1) {
-          phoneNewCooldown.value = 0
-          try { clearInterval(phoneNewTimer) } catch {}
-          phoneNewTimer = null
-        } else {
-          phoneNewCooldown.value = phoneNewCooldown.value - 1
-        }
-      }, 1000)
-    }
-  }catch(e:any){ ElMessage.error(e?.message||'发送失败') } finally { phoneNewSending.value=false }
-}
-
 onMounted(() => { noti.preload(); noti.connect(); auth.fetchMeIfPossible() })
 onUnmounted(() => {
   if (emailTimer) { try { clearInterval(emailTimer) } catch {} }
-  if (phoneOldTimer) { try { clearInterval(phoneOldTimer) } catch {} }
-  if (phoneNewTimer) { try { clearInterval(phoneNewTimer) } catch {} }
 })
 </script>
 
@@ -416,7 +299,6 @@ onUnmounted(() => {
             <div class="profile-right" v-if="!profileEdit">
               <div class="profile-row"><span>用户名</span><b>{{ auth.user?.username || '-' }}</b></div>
               <div class="profile-row"><span>昵称</span><b>{{ auth.user?.nickname || '-' }}</b></div>
-              <div class="profile-row"><span>手机号</span><b>{{ auth.user?.phone || '-' }}</b></div>
               <div class="profile-row"><span>邮箱</span><b>{{ auth.user?.email || '-' }}</b></div>
               <div class="profile-row"><span>角色</span><b>{{ (auth.user as any)?.user_type || '管理员' }}</b></div>
             </div>
@@ -430,20 +312,6 @@ onUnmounted(() => {
                     <el-input v-model="editModel.email" />
                     <el-input v-model="emailCode" placeholder="验证码" style="max-width:160px;" />
                     <el-button :loading="emailSending" :disabled="emailSending || emailCooldown>0" @click="sendEmailBindCode">{{ emailCooldown>0 ? `重新发送(${emailCooldown}s)` : '发送验证码' }}</el-button>
-                  </div>
-                </el-form-item>
-                <el-form-item v-if="auth.user?.phone" label="旧手机号">
-                  <div style="display:flex;gap:8px;align-items:center;width:100%">
-                    <el-input :model-value="auth.user?.phone || ''" disabled />
-                    <el-input v-model="phoneOldCode" placeholder="验证码" style="max-width:160px;" />
-                    <el-button :loading="phoneOldSending" :disabled="phoneOldSending || phoneOldCooldown>0" @click="sendPhoneOldCode">{{ phoneOldCooldown>0 ? `重新发送(${phoneOldCooldown}s)` : '发送验证码' }}</el-button>
-                  </div>
-                </el-form-item>
-                <el-form-item :label="auth.user?.phone ? '新手机号' : '手机号'">
-                  <div style="display:flex;gap:8px;align-items:center;width:100%">
-                    <el-input v-model="editModel.phone" />
-                    <el-input v-model="phoneNewCode" placeholder="验证码" style="max-width:160px;" />
-                    <el-button :loading="phoneNewSending" :disabled="phoneNewSending || phoneNewCooldown>0" @click="sendPhoneNewCode">{{ phoneNewCooldown>0 ? `重新发送(${phoneNewCooldown}s)` : '发送验证码' }}</el-button>
                   </div>
                 </el-form-item>
               </el-form>
@@ -463,40 +331,17 @@ onUnmounted(() => {
 
 
         <el-dialog v-model="passwordOpen" title="修改密码" width="480px">
-          <el-tabs v-model="pwdTab">
-            <el-tab-pane label="使用当前密码" name="byOld">
-              <el-form label-width="100px">
-                <el-form-item label="当前密码" required>
-                  <el-input v-model="passwordForm.old" type="password" />
-                </el-form-item>
-                <el-form-item label="新密码" required>
-                  <el-input v-model="passwordForm.new1" type="password" />
-                </el-form-item>
-                <el-form-item label="确认新密码" required>
-                  <el-input v-model="passwordForm.new2" type="password" />
-                </el-form-item>
-              </el-form>
-            </el-tab-pane>
-            <el-tab-pane label="短信验证重置" name="bySms">
-              <el-form label-width="100px">
-                <el-form-item label="手机号" required>
-                  <el-input v-model="smsPhone" />
-                </el-form-item>
-                <el-form-item label="验证码" required>
-                  <div style="display:flex;gap:8px;align-items:center;">
-                    <el-input v-model="smsCode" />
-                    <el-button :loading="smsSending" @click="sendPwdSms">发送验证码</el-button>
-                  </div>
-                </el-form-item>
-                <el-form-item label="新密码" required>
-                  <el-input v-model="passwordForm.new1" type="password" />
-                </el-form-item>
-                <el-form-item label="确认新密码" required>
-                  <el-input v-model="passwordForm.new2" type="password" />
-                </el-form-item>
-              </el-form>
-            </el-tab-pane>
-          </el-tabs>
+          <el-form label-width="100px">
+            <el-form-item label="当前密码" required>
+              <el-input v-model="passwordForm.old" type="password" />
+            </el-form-item>
+            <el-form-item label="新密码" required>
+              <el-input v-model="passwordForm.new1" type="password" />
+            </el-form-item>
+            <el-form-item label="确认新密码" required>
+              <el-input v-model="passwordForm.new2" type="password" />
+            </el-form-item>
+          </el-form>
           <template #footer>
             <el-button @click="passwordOpen=false">取消</el-button>
             <el-button type="primary" :loading="pwdLoading" @click="submitChangePassword">保存</el-button>

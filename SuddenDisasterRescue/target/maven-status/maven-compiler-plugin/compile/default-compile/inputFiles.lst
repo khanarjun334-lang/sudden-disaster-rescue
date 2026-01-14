@@ -8,11 +8,9 @@ E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\nii
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\dao\PushStrategyDao.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\service\impl\MessageRecordServiceImpl.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\mapper\TaskAssignmentMapper.java
-E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\service\impl\CommandServiceImpl.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\service\impl\DisasterEventReportServiceImpl.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\entity\enums\TaskType.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\entity\enums\AssignmentStatus.java
-E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\service\CommandService.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\entity\enums\CommandStatus.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\controller\PushStrategyController.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\config\CorsConfig.java
@@ -50,8 +48,6 @@ E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\nii
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\email\EmailServiceImpl.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\service\UserService.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\common\PageResponse.java
-E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\mapper\CommandMapper.java
-E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\entity\Command.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\service\TaskAssignmentService.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\mapper\UserMapper.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\entity\DisasterReport.java
@@ -72,7 +68,6 @@ E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\nii
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\dao\DisasterEventReportDao.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\controller\TeamMemberController.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\entity\MessageTemplate.java
-E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\controller\CommandController.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\service\impl\VolunteerApplicationServiceImpl.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\controller\DisasterEventController.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\dto\PasswordRegisterRequest.java
@@ -113,7 +108,6 @@ E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\nii
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\entity\DisasterEvent.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\mapper\DisasterReportMapper.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\controller\DisasterReportController.java
-E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\dao\CommandDao.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\controller\EnumController.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\dao\TaskAssignmentDao.java
 E:\javaProject\sudden-disaster-rescue\SuddenDisasterRescue\src\main\java\com\niit\qgj\entity\enums\VolunteerApplicationStatus.java

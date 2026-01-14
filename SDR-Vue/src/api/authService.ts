@@ -106,39 +106,6 @@ export async function changePassword(oldPassword: string, newPassword: string): 
   ensureOk(result)
 }
 
-export async function sendSmsCode(phone: string, countryCode = '86', scene: 'login' | 'rebind' | 'notify' = 'login'): Promise<{ success: boolean; code: number; message?: string }> {
-  const resp = await http.post('/auth/sms/send', { countryCode, phone, scene })
-  return resp.data as any
-}
-
-export async function smsLogin(countryCode: string, phone: string, code: string): Promise<{ token?: string; userId?: number }> {
-  const resp = await http.post('/auth/sms/login', { countryCode, phone, code })
-  const payload = (resp.data as any)?.data || {}
-  const headerToken = (resp.headers as any)?.satoken || (resp.headers as any)?.authorization
-  const bodyToken = payload?.tokenValue || (resp.data as any)?.token || payload?.token
-  const token = bodyToken || headerToken
-  if (token) localStorage.setItem('satoken', token)
-  return { token, userId: payload?.userId }
-}
-
-export async function rebindPhone(oldCode: string, newCode: string, newPhone: string, countryCodeOld = '86', countryCodeNew = '86'): Promise<void> {
-  const resp = await http.post('/users/phone/rebind', { countryCodeOld, countryCodeNew, oldCode, newCode, newPhone })
-  const result = resp.data as any
-  ensureOk(result)
-}
-
-export async function bindPhone(countryCode: string, phone: string, code: string): Promise<void> {
-  const resp = await http.post('/users/phone/bind', { countryCode, phone, code })
-  const result = resp.data as any
-  ensureOk(result)
-}
-
-export async function resetPasswordBySms(countryCode: string, phone: string, code: string, newPassword: string): Promise<void> {
-  const resp = await http.post('/users/password/reset-by-sms', { countryCode, phone, code, newPassword })
-  const result = resp.data as any
-  ensureOk(result)
-}
-
 export async function sendEmailCode(email: string, scene: string = 'login'): Promise<{ success: boolean; code: number; message?: string }> {
   try {
     const resp = await http.post('/auth/email/send', { email, scene })
